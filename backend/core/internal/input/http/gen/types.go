@@ -29,8 +29,14 @@ const (
 
 // Defines values for SettingsTheme.
 const (
-	Dark  SettingsTheme = "dark"
-	Light SettingsTheme = "light"
+	CatppuccinLatte     SettingsTheme = "catppuccin-latte"
+	CatppuccinMacchiato SettingsTheme = "catppuccin-macchiato"
+	Dark                SettingsTheme = "dark"
+	Dracula             SettingsTheme = "dracula"
+	GruvboxDark         SettingsTheme = "gruvbox-dark"
+	Light               SettingsTheme = "light"
+	Nord                SettingsTheme = "nord"
+	TokyoNight          SettingsTheme = "tokyo-night"
 )
 
 // Defines values for SkillStatus.

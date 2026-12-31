@@ -12,6 +12,7 @@ import {
 } from '../state/services/settings';
 import { changeTo } from '../state/features/overlay/overlaySlice';
 import TimezoneSettings from '../components/TimezoneSettings';
+import { themeDefinitions } from '../utils/themes';
 
 export default function Settings() {
   useTitle('Settings | Neohabit');
@@ -88,16 +89,23 @@ export default function Settings() {
           name="general"
           elements={
             <>
-              <SettingsButtonOption
-                name="Preferred theme"
-                cssName="theme"
-                curState={settings.data.theme}
-                update={(state) => updateSettings({ values: { theme: state } })}
-                choices={[
-                  { name: 'Dark', state: 'dark' },
-                  { name: 'Light', state: 'light' },
-                ]}
-              />
+              <div className="settings-option theme">
+                <h3 className="settings-name">Preferred theme</h3>
+                <div className="settings-chooser">
+                  <select
+                    className="button-default button-default-input muted stretch settings-theme-select"
+                    aria-label="Preferred theme"
+                    value={settings.data.theme}
+                    onChange={(event) => updateSettings({ values: { theme: event.target.value } })}
+                  >
+                    {themeDefinitions.map((theme) => (
+                      <option key={theme.id} value={theme.id}>
+                        {theme.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
               <SettingsButtonOption
                 name="Live color preview in modals"
                 cssName="live_color_preview"

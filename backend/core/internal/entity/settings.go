@@ -50,6 +50,12 @@ type SettingsTheme uint8
 const (
 	Dark SettingsTheme = iota
 	Light
+	CatppuccinMacchiato
+	CatppuccinLatte
+	TokyoNight
+	Nord
+	Dracula
+	GruvboxDark
 )
 
 func (s SettingsTheme) String() string {
@@ -58,6 +64,18 @@ func (s SettingsTheme) String() string {
 		return "dark"
 	case Light:
 		return "light"
+	case CatppuccinMacchiato:
+		return "catppuccin-macchiato"
+	case CatppuccinLatte:
+		return "catppuccin-latte"
+	case TokyoNight:
+		return "tokyo-night"
+	case Nord:
+		return "nord"
+	case Dracula:
+		return "dracula"
+	case GruvboxDark:
+		return "gruvbox-dark"
 	default:
 		return "dark"
 	}

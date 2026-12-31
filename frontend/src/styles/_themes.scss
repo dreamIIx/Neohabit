@@ -1,4 +1,5 @@
-:root.light {
+:root.light,
+:root.catppuccin-latte {
   color-scheme: light;
   --dark: 0;
   --signature-color: #1d60c1;
@@ -133,4 +134,233 @@
   --cell-margin: 2px;
   --cell-fraction-gap: 2;
   --multiplier: 1;
+}
+
+/* Programming-focused palettes. Habit-owned colors intentionally stay unchanged. */
+:root.catppuccin-macchiato {
+  --signature-color: #91d7e3;
+  --bright-signature-color: #8aadf4;
+  --signature-color-transparent: #91d7e333;
+  --calm-signature-color: #6e94c9;
+  --form-error-color: #ed8796;
+  --main-background-color: #24273a;
+  --secondary-background-color: #1e2030;
+  --chooser-bg-color: #363a4f;
+  --support-background-color: #181926;
+  --monochromatic-base-color: #181926;
+  --blank-cell-color: #363a4f;
+  --blank-cell-color-rgb: rgb(54, 58, 79);
+  --cell-shadow-color: #494d64;
+  --text-color: #cad3f5;
+  --text-color-transparent: #cad3f570;
+  --support-text-color: #a5adcb;
+  --contrast-text-color: #181926;
+  --gradient-color-1: #8aadf4;
+  --gradient-color-2: #24273a;
+  --gradient-color-3: #c6a0f6;
+  --bamboo: none;
+  --registration-field-active-bg-color: #8aadf4;
+  --registration-field-bg-color: #24273a;
+  --button-bg-color: #494d64;
+  --button-bg-lighter-color: #5b6078;
+  --border-color: #6e738d;
+  --important-border-color: #8aadf4;
+  --progressbar-bg-color: #494d64;
+  --datepicker-text-color: #181926;
+  --description-tooltip-bg-color: #1e2030;
+  --description-tooltip-border-color: #6e738d;
+  --cell-tooltip-bg-color: #494d64;
+  --cell-tooltip-text-color: #cad3f5;
+  --cell-tooltip-counter-color: #5b6078;
+  --cell-tooltip-counter-focus-color: #363a4f;
+}
+
+:root.catppuccin-latte {
+  --signature-color: #1e66f5;
+  --bright-signature-color: #04a5e5;
+  --signature-color-transparent: #1e66f533;
+  --calm-signature-color: #7a93c8;
+  --form-error-color: #d20f39;
+  --main-background-color: #eff1f5;
+  --secondary-background-color: #e6e9ef;
+  --chooser-bg-color: #ccd0da;
+  --support-background-color: #dce0e8;
+  --monochromatic-base-color: #eff1f5;
+  --blank-cell-color: #ccd0da;
+  --blank-cell-color-rgb: rgb(204, 208, 218);
+  --cell-shadow-color: transparent;
+  --text-color: #4c4f69;
+  --text-color-transparent: #4c4f6970;
+  --support-text-color: #6c6f85;
+  --contrast-text-color: #eff1f5;
+  --gradient-color-1: #1e66f5;
+  --gradient-color-2: #eff1f5;
+  --gradient-color-3: #8839ef;
+  --bamboo: none;
+  --registration-field-active-bg-color: #04a5e5;
+  --registration-field-bg-color: transparent;
+  --button-bg-color: #bcc0cc;
+  --button-bg-lighter-color: #dce0e8;
+  --border-color: #9ca0b0;
+  --important-border-color: #1e66f5;
+  --progressbar-bg-color: #ccd0da;
+  --datepicker-text-color: #eff1f5;
+  --description-tooltip-bg-color: #e6e9ef;
+  --description-tooltip-border-color: #9ca0b0;
+  --cell-tooltip-bg-color: #4c4f69;
+  --cell-tooltip-text-color: #eff1f5;
+  --cell-tooltip-counter-color: #6c6f85;
+  --cell-tooltip-counter-focus-color: #5b6078;
+}
+
+:root.tokyo-night {
+  --signature-color: #7dcfff;
+  --bright-signature-color: #7aa2f7;
+  --signature-color-transparent: #7dcfff33;
+  --calm-signature-color: #587dbf;
+  --form-error-color: #f7768e;
+  --main-background-color: #1a1b26;
+  --secondary-background-color: #16161e;
+  --chooser-bg-color: #292e42;
+  --support-background-color: #16161e;
+  --monochromatic-base-color: #16161e;
+  --blank-cell-color: #292e42;
+  --blank-cell-color-rgb: rgb(41, 46, 66);
+  --cell-shadow-color: #414868;
+  --text-color: #c0caf5;
+  --text-color-transparent: #c0caf570;
+  --support-text-color: #a9b1d6;
+  --contrast-text-color: #16161e;
+  --gradient-color-1: #7aa2f7;
+  --gradient-color-2: #1a1b26;
+  --gradient-color-3: #bb9af7;
+  --bamboo: none;
+  --registration-field-active-bg-color: #7aa2f7;
+  --registration-field-bg-color: #1a1b26;
+  --button-bg-color: #292e42;
+  --button-bg-lighter-color: #414868;
+  --border-color: #565f89;
+  --important-border-color: #7aa2f7;
+  --progressbar-bg-color: #292e42;
+  --datepicker-text-color: #16161e;
+  --description-tooltip-bg-color: #16161e;
+  --description-tooltip-border-color: #565f89;
+  --cell-tooltip-bg-color: #292e42;
+  --cell-tooltip-text-color: #c0caf5;
+  --cell-tooltip-counter-color: #414868;
+  --cell-tooltip-counter-focus-color: #1a1b26;
+}
+
+:root.nord {
+  --signature-color: #88c0d0;
+  --bright-signature-color: #81a1c1;
+  --signature-color-transparent: #88c0d033;
+  --calm-signature-color: #5e81ac;
+  --form-error-color: #bf616a;
+  --main-background-color: #2e3440;
+  --secondary-background-color: #3b4252;
+  --chooser-bg-color: #434c5e;
+  --support-background-color: #242933;
+  --monochromatic-base-color: #242933;
+  --blank-cell-color: #3b4252;
+  --blank-cell-color-rgb: rgb(59, 66, 82);
+  --cell-shadow-color: #4c566a;
+  --text-color: #eceff4;
+  --text-color-transparent: #eceff470;
+  --support-text-color: #d8dee9;
+  --contrast-text-color: #2e3440;
+  --gradient-color-1: #88c0d0;
+  --gradient-color-2: #2e3440;
+  --gradient-color-3: #b48ead;
+  --bamboo: none;
+  --registration-field-active-bg-color: #81a1c1;
+  --registration-field-bg-color: #2e3440;
+  --button-bg-color: #434c5e;
+  --button-bg-lighter-color: #4c566a;
+  --border-color: #4c566a;
+  --important-border-color: #88c0d0;
+  --progressbar-bg-color: #434c5e;
+  --datepicker-text-color: #2e3440;
+  --description-tooltip-bg-color: #3b4252;
+  --description-tooltip-border-color: #4c566a;
+  --cell-tooltip-bg-color: #434c5e;
+  --cell-tooltip-text-color: #eceff4;
+  --cell-tooltip-counter-color: #4c566a;
+  --cell-tooltip-counter-focus-color: #2e3440;
+}
+
+:root.dracula {
+  --signature-color: #8be9fd;
+  --bright-signature-color: #bd93f9;
+  --signature-color-transparent: #8be9fd33;
+  --calm-signature-color: #6272a4;
+  --form-error-color: #ff5555;
+  --main-background-color: #282a36;
+  --secondary-background-color: #21222c;
+  --chooser-bg-color: #44475a;
+  --support-background-color: #191a21;
+  --monochromatic-base-color: #191a21;
+  --blank-cell-color: #343648;
+  --blank-cell-color-rgb: rgb(52, 54, 72);
+  --cell-shadow-color: #44475a;
+  --text-color: #f8f8f2;
+  --text-color-transparent: #f8f8f270;
+  --support-text-color: #b6b8c7;
+  --contrast-text-color: #282a36;
+  --gradient-color-1: #8be9fd;
+  --gradient-color-2: #282a36;
+  --gradient-color-3: #bd93f9;
+  --bamboo: none;
+  --registration-field-active-bg-color: #bd93f9;
+  --registration-field-bg-color: #282a36;
+  --button-bg-color: #44475a;
+  --button-bg-lighter-color: #6272a4;
+  --border-color: #6272a4;
+  --important-border-color: #bd93f9;
+  --progressbar-bg-color: #44475a;
+  --datepicker-text-color: #282a36;
+  --description-tooltip-bg-color: #21222c;
+  --description-tooltip-border-color: #6272a4;
+  --cell-tooltip-bg-color: #44475a;
+  --cell-tooltip-text-color: #f8f8f2;
+  --cell-tooltip-counter-color: #6272a4;
+  --cell-tooltip-counter-focus-color: #282a36;
+}
+
+:root.gruvbox-dark {
+  --signature-color: #8ec07c;
+  --bright-signature-color: #83a598;
+  --signature-color-transparent: #8ec07c33;
+  --calm-signature-color: #689d6a;
+  --form-error-color: #fb4934;
+  --main-background-color: #282828;
+  --secondary-background-color: #1d2021;
+  --chooser-bg-color: #3c3836;
+  --support-background-color: #1d2021;
+  --monochromatic-base-color: #1d2021;
+  --blank-cell-color: #3c3836;
+  --blank-cell-color-rgb: rgb(60, 56, 54);
+  --cell-shadow-color: #504945;
+  --text-color: #ebdbb2;
+  --text-color-transparent: #ebdbb270;
+  --support-text-color: #a89984;
+  --contrast-text-color: #282828;
+  --gradient-color-1: #83a598;
+  --gradient-color-2: #282828;
+  --gradient-color-3: #d3869b;
+  --bamboo: none;
+  --registration-field-active-bg-color: #83a598;
+  --registration-field-bg-color: #282828;
+  --button-bg-color: #3c3836;
+  --button-bg-lighter-color: #665c54;
+  --border-color: #665c54;
+  --important-border-color: #83a598;
+  --progressbar-bg-color: #504945;
+  --datepicker-text-color: #282828;
+  --description-tooltip-bg-color: #1d2021;
+  --description-tooltip-border-color: #665c54;
+  --cell-tooltip-bg-color: #3c3836;
+  --cell-tooltip-text-color: #ebdbb2;
+  --cell-tooltip-counter-color: #665c54;
+  --cell-tooltip-counter-focus-color: #282828;
 }

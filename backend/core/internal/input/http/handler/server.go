@@ -1303,8 +1303,14 @@ func (s *server) UpdateSettings(
 
 	if request.Body.Theme != nil {
 		theme := entity.SettingsTheme(map[gen.SettingsTheme]int{
-			"dark":  0,
-			"light": 1,
+			"dark":                 0,
+			"light":                1,
+			"catppuccin-macchiato": 2,
+			"catppuccin-latte":     3,
+			"tokyo-night":          4,
+			"nord":                 5,
+			"dracula":              6,
+			"gruvbox-dark":         7,
 		}[*request.Body.Theme])
 		settings.Theme = &theme
 	}

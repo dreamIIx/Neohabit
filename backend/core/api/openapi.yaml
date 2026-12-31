@@ -1667,7 +1667,17 @@ components:
           $ref: '#/components/schemas/UUID'
         theme:
           type: string
-          enum: ["dark", "light"]
+          enum:
+            [
+              "dark",
+              "light",
+              "catppuccin-macchiato",
+              "catppuccin-latte",
+              "tokyo-night",
+              "nord",
+              "dracula",
+              "gruvbox-dark",
+            ]
         read_settings_from_config_file:
           type: boolean
         cell_height_multiplier:

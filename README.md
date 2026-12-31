@@ -143,7 +143,7 @@ Excellent for planning and tracking progressions:
 ### Other things you might find useful
 
 - [Keybindings](/docs/keybindings.md) for common actions
-- Two themes available: light and dark
+- Eight themes: default dark/light, Catppuccin Macchiato/Latte, Tokyo Night, Nord, Dracula, and Gruvbox Dark
 - Desktop-focused
 - Polished mobile interface (browser-only, no app)
 - Multiple accounts support

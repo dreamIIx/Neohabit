@@ -172,6 +172,23 @@
   line-height: 1em;
 }
 
+.settings-theme-select {
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 5px;
+  background: var(--main-background-color);
+  color: var(--text-color);
+  font: inherit;
+  cursor: pointer;
+
+  option {
+    background: var(--main-background-color);
+    color: var(--text-color);
+  }
+}
+
 .timezone-settings {
   display: grid;
   gap: 12px;
