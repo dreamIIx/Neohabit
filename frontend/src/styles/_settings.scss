@@ -21,13 +21,16 @@
   @media (max-width: 730px) {
     grid-auto-flow: unset;
     grid-template-columns: 1fr 1fr 1fr;
-    height: 100px;
+    height: auto;
+    min-height: 100px;
+    padding-block: 5px;
   }
 
   @media (max-width: 400px) {
     grid-auto-flow: unset;
     grid-template-columns: 1fr 1fr;
-    height: 130px;
+    height: auto;
+    min-height: 130px;
   }
 }
 
@@ -167,4 +170,120 @@
 .modal-footnote {
   color: var(--support-text-color);
   line-height: 1em;
+}
+
+.timezone-settings {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--support-text-color);
+
+  input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 38px;
+    padding: 6px 8px;
+    border: 1px solid var(--border-color);
+    border-radius: 5px;
+    background: var(--main-background-color);
+    color: var(--text-color);
+    font: inherit;
+  }
+
+  label {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+  }
+}
+
+.timezone-settings-description {
+  max-width: 65ch;
+  line-height: 1.35;
+}
+
+.timezone-settings-default {
+  max-width: 420px;
+}
+
+.timezone-range {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1.25fr) auto;
+  align-items: end;
+  gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+
+  legend {
+    padding-inline: 5px;
+    font-weight: 600;
+  }
+
+  &-delete {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 38px;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 800px) {
+    grid-template-columns: minmax(0, 1fr);
+
+    &-delete {
+      justify-self: start;
+    }
+  }
+
+  @media (max-width: 520px) {
+    grid-template-columns: 1fr;
+
+    &-delete {
+      width: 100%;
+      min-height: 44px;
+    }
+  }
+}
+
+.timezone-settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 38px;
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+  }
+
+  @media (max-width: 520px) {
+    button {
+      flex: 1 1 100%;
+      min-height: 44px;
+    }
+  }
+}
+
+.timezone-settings-error {
+  color: #d95050;
+  overflow-wrap: anywhere;
+}
+
+.timezone-settings-status {
+  color: var(--text-color);
+  overflow-wrap: anywhere;
 }

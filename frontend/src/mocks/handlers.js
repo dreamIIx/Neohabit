@@ -5,6 +5,17 @@ import { handstandSkilltree } from './mockSkilltrees';
 import newId from '../utils/newId';
 
 const currentDate = new Date();
+let mockTimezoneSettings = {
+  default_timezone: 'Asia/Novosibirsk',
+  ranges: [
+    {
+      id: '00000000-0000-0000-0000-000000000001',
+      valid_from: '2026-12-01T21:00:00.000Z',
+      valid_to: '2026-12-27T21:00:00.000Z',
+      timezone: 'Asia/Shanghai',
+    },
+  ],
+};
 
 export const demoHandlers = [
   http.get('/mock_api/settings', () =>
@@ -34,6 +45,24 @@ export const demoHandlers = [
       user_id: 'demo',
     }),
   ),
+
+  http.get('/mock_api/timezone_settings', () => HttpResponse.json(mockTimezoneSettings)),
+
+  http.post('/mock_api/timezone_settings/preview', () =>
+    HttpResponse.json({ affected_entries: 0 }),
+  ),
+
+  http.put('/mock_api/timezone_settings', async ({ request }) => {
+    const values = await request.json();
+    mockTimezoneSettings = {
+      ...values,
+      ranges: values.ranges.map((range, index) => ({
+        ...range,
+        id: range.id ?? `00000000-0000-0000-0000-0000000010${index}`,
+      })),
+    };
+    return HttpResponse.json({ affected_entries: 0 });
+  }),
 
   http.get('/mock_api/stopwatch', () =>
     HttpResponse.json({

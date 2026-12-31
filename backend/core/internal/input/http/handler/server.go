@@ -31,21 +31,22 @@ var _ gen.StrictServerInterface = (*server)(nil)
 
 // server implements the HTTP handlers for the API
 type server struct {
-	address      string
-	frontendURL  string
-	users        *cases.UserCase
-	habits       *cases.HabitCase
-	habitData    *cases.HabitDataCase
-	habitTargets *cases.HabitTargetCase
-	projects     *cases.ProjectCase
-	tasks        *cases.TaskCase
-	skilltrees   *cases.SkilltreeCase
-	skills       *cases.SkillCase
-	settings     *cases.SettingsCase
-	stopwatches  *cases.StopwatchCase
-	auth         *cases.AuthCase
-	logger       *zap.Logger
-	debug        bool
+	address          string
+	frontendURL      string
+	users            *cases.UserCase
+	habits           *cases.HabitCase
+	habitData        *cases.HabitDataCase
+	habitTargets     *cases.HabitTargetCase
+	projects         *cases.ProjectCase
+	tasks            *cases.TaskCase
+	skilltrees       *cases.SkilltreeCase
+	skills           *cases.SkillCase
+	settings         *cases.SettingsCase
+	timezoneSettings *cases.TimezoneSettingsCase
+	stopwatches      *cases.StopwatchCase
+	auth             *cases.AuthCase
+	logger           *zap.Logger
+	debug            bool
 }
 
 // NewServer creates a new HTTP server instance
@@ -61,27 +62,29 @@ func NewServer(
 	skilltrees *cases.SkilltreeCase,
 	skills *cases.SkillCase,
 	settings *cases.SettingsCase,
+	timezoneSettings *cases.TimezoneSettingsCase,
 	stopwatches *cases.StopwatchCase,
 	auth *cases.AuthCase,
 	logger *zap.Logger,
 	debug bool,
 ) *server {
 	return &server{
-		address:      address,
-		frontendURL:  frontendURL,
-		users:        users,
-		habits:       habits,
-		habitData:    habitData,
-		habitTargets: habitTargets,
-		projects:     projects,
-		tasks:        tasks,
-		skilltrees:   skilltrees,
-		skills:       skills,
-		settings:     settings,
-		stopwatches:  stopwatches,
-		auth:         auth,
-		logger:       logger,
-		debug:        debug,
+		address:          address,
+		frontendURL:      frontendURL,
+		users:            users,
+		habits:           habits,
+		habitData:        habitData,
+		habitTargets:     habitTargets,
+		projects:         projects,
+		tasks:            tasks,
+		skilltrees:       skilltrees,
+		skills:           skills,
+		settings:         settings,
+		timezoneSettings: timezoneSettings,
+		stopwatches:      stopwatches,
+		auth:             auth,
+		logger:           logger,
+		debug:            debug,
 	}
 }
 
@@ -384,19 +387,40 @@ func (s *server) CreateHabitDataPoint(
 		return gen.CreateHabitDataPoint400Response{}, nil
 	}
 
-	_, ok := s.auth.GetUserID(ctx)
+	userID, ok := s.auth.GetUserID(ctx)
 	if !ok {
 		return gen.CreateHabitDataPoint401Response{}, nil
 	}
 
+	entryDate, originTimezone, err := s.timezoneSettings.ResolveEntryMetadata(
+		ctx,
+		userID,
+		request.Body.EntryDate,
+		request.Body.OriginTimezone,
+		request.Body.Date,
+	)
+	if err != nil {
+		if errors.Is(err, cases.ErrInvalidEntryDate) {
+			return gen.CreateHabitDataPoint400Response{}, nil
+		}
+		s.logger.Error("failed to resolve habit data timezone", zap.Error(err))
+		return gen.CreateHabitDataPoint500JSONResponse{}, nil
+	}
+
 	habitData := &entity.HabitData{
-		HabitID: request.HabitID,
-		Date:    request.Body.Date,
-		Value:   request.Body.Value,
+		HabitID:            request.HabitID,
+		Date:               request.Body.Date,
+		EntryDate:          entryDate,
+		OriginTimezone:     originTimezone,
+		DateIsCalendarOnly: optionalBool(request.Body.DateIsCalendarOnly),
+		Value:              request.Body.Value,
 	}
 
 	id, err := s.habitData.CreatePoint(ctx, habitData)
 	if err != nil {
+		if errors.Is(err, cases.ErrInvalidEntryDate) {
+			return gen.CreateHabitDataPoint400Response{}, nil
+		}
 		if errors.Is(err, cases.ErrAlreadyExists) {
 			return gen.CreateHabitDataPoint409JSONResponse{}, nil
 		}
@@ -423,14 +447,19 @@ func (s *server) ReduceHabitDataPointsBetweenDatesByAmount(
 	}
 
 	habitDataPeriod := &entity.HabitDataPeriod{
-		HabitID:     request.HabitID,
-		PeriodStart: request.Body.PeriodStart,
-		PeriodEnd:   request.Body.PeriodEnd,
-		Amount:      request.Body.Amount,
+		HabitID:        request.HabitID,
+		PeriodStart:    request.Body.PeriodStart,
+		PeriodEnd:      request.Body.PeriodEnd,
+		EntryDateStart: request.Body.EntryDateStart,
+		EntryDateEnd:   request.Body.EntryDateEnd,
+		Amount:         request.Body.Amount,
 	}
 
 	err := s.habitData.ReducePointsBetweenDatesByAmount(ctx, habitDataPeriod)
 	if err != nil {
+		if errors.Is(err, cases.ErrInvalidEntryDate) {
+			return gen.ReduceHabitDataPointsBetweenDatesByAmount400Response{}, nil
+		}
 		s.logger.Error("failed to create habit's data point", zap.Error(err))
 		return gen.ReduceHabitDataPointsBetweenDatesByAmount500JSONResponse{}, nil
 	}
@@ -454,13 +483,18 @@ func (s *server) DeleteAllHabitDataPointsBetweenDates(
 	}
 
 	habitDataPeriod := &entity.HabitDataPeriod{
-		HabitID:     request.HabitID,
-		PeriodStart: request.Body.PeriodStart,
-		PeriodEnd:   request.Body.PeriodEnd,
+		HabitID:        request.HabitID,
+		PeriodStart:    request.Body.PeriodStart,
+		PeriodEnd:      request.Body.PeriodEnd,
+		EntryDateStart: request.Body.EntryDateStart,
+		EntryDateEnd:   request.Body.EntryDateEnd,
 	}
 
 	err := s.habitData.DeleteAllPointsBetweenDates(ctx, habitDataPeriod)
 	if err != nil {
+		if errors.Is(err, cases.ErrInvalidEntryDate) {
+			return gen.DeleteAllHabitDataPointsBetweenDates400Response{}, nil
+		}
 		s.logger.Error("failed to create habit's data point", zap.Error(err))
 		return gen.DeleteAllHabitDataPointsBetweenDates500JSONResponse{}, nil
 	}
@@ -478,21 +512,42 @@ func (s *server) CreateHabitTarget(
 		return gen.CreateHabitTarget400Response{}, nil
 	}
 
-	_, ok := s.auth.GetUserID(ctx)
+	userID, ok := s.auth.GetUserID(ctx)
 	if !ok {
 		return gen.CreateHabitTarget401Response{}, nil
 	}
 
+	entryDate, originTimezone, err := s.timezoneSettings.ResolveEntryMetadata(
+		ctx,
+		userID,
+		request.Body.EntryDate,
+		request.Body.OriginTimezone,
+		request.Body.DateStart,
+	)
+	if err != nil {
+		if errors.Is(err, cases.ErrInvalidEntryDate) {
+			return gen.CreateHabitTarget400Response{}, nil
+		}
+		s.logger.Error("failed to resolve habit target timezone", zap.Error(err))
+		return gen.CreateHabitTarget500JSONResponse{}, nil
+	}
+
 	habitTarget := &entity.HabitTarget{
-		HabitID:     request.HabitID,
-		DateStart:   request.Body.DateStart,
-		Value:       request.Body.Value,
-		Period:      request.Body.Period,
-		IsArchiving: request.Body.IsArchiving,
+		HabitID:            request.HabitID,
+		DateStart:          request.Body.DateStart,
+		EntryDate:          entryDate,
+		OriginTimezone:     originTimezone,
+		DateIsCalendarOnly: optionalBool(request.Body.DateIsCalendarOnly),
+		Value:              request.Body.Value,
+		Period:             request.Body.Period,
+		IsArchiving:        request.Body.IsArchiving,
 	}
 
 	id, err := s.habitTargets.CreateTarget(ctx, habitTarget)
 	if err != nil {
+		if errors.Is(err, cases.ErrInvalidEntryDate) {
+			return gen.CreateHabitTarget400Response{}, nil
+		}
 		if errors.Is(err, cases.ErrAlreadyExists) {
 			return gen.CreateHabitTarget409JSONResponse{}, nil
 		}
@@ -1008,6 +1063,29 @@ func (s *server) DeleteSkill(
 	return gen.DeleteSkill204Response{}, nil
 }
 
+func (s *server) resolveStopwatchEntryMetadata(
+	ctx context.Context,
+	userID uuid.UUID,
+	stopwatch *entity.Stopwatch,
+) error {
+	if stopwatch.StartTime == nil {
+		return nil
+	}
+	entryDate, originTimezone, err := s.timezoneSettings.ResolveEntryMetadata(
+		ctx,
+		userID,
+		stopwatch.EntryDate,
+		stopwatch.OriginTimezone,
+		*stopwatch.StartTime,
+	)
+	if err != nil {
+		return err
+	}
+	stopwatch.EntryDate = entryDate
+	stopwatch.OriginTimezone = originTimezone
+	return nil
+}
+
 // GET /stopwatch
 func (s *server) GetStopwatch(
 	ctx context.Context,
@@ -1038,17 +1116,30 @@ func (s *server) UpdateStopwatch(
 	}
 
 	stopwatch := &entity.Stopwatch{
-		UserID:        userID,
-		HabitID:       request.Body.HabitID,
-		IsInitiated:   request.Body.IsInitiated,
-		StartTime:     request.Body.StartTime,
-		Duration:      request.Body.Duration,
-		IsPaused:      request.Body.IsPaused,
-		PauseDuration: request.Body.PauseDuration,
+		UserID:         userID,
+		HabitID:        request.Body.HabitID,
+		IsInitiated:    request.Body.IsInitiated,
+		StartTime:      request.Body.StartTime,
+		EntryDate:      request.Body.EntryDate,
+		OriginTimezone: request.Body.OriginTimezone,
+		Duration:       request.Body.Duration,
+		IsPaused:       request.Body.IsPaused,
+		PauseDuration:  request.Body.PauseDuration,
+	}
+
+	if err := s.resolveStopwatchEntryMetadata(ctx, userID, stopwatch); err != nil {
+		if errors.Is(err, cases.ErrInvalidEntryDate) {
+			return gen.UpdateStopwatch400JSONResponse{Error: "Invalid entry date"}, nil
+		}
+		s.logger.Error("failed to resolve stopwatch timezone", zap.Error(err))
+		return gen.UpdateStopwatch500JSONResponse{}, nil
 	}
 
 	err := s.stopwatches.Update(ctx, stopwatch)
 	if err != nil {
+		if errors.Is(err, cases.ErrInvalidEntryDate) {
+			return gen.UpdateStopwatch400JSONResponse{Error: "Invalid entry date"}, nil
+		}
 		s.logger.Error("failed to update stopwatch", zap.Error(err))
 		return gen.UpdateStopwatch500JSONResponse{}, nil
 	}
@@ -1067,23 +1158,98 @@ func (s *server) FinishStopwatch(
 	}
 
 	stopwatch := &entity.Stopwatch{
-		ID:            request.Body.ID,
-		HabitID:       request.Body.HabitID,
-		IsInitiated:   request.Body.IsInitiated,
-		StartTime:     request.Body.StartTime,
-		Duration:      request.Body.Duration,
-		IsPaused:      request.Body.IsPaused,
-		PauseDuration: request.Body.PauseDuration,
-		UserID:        userID,
+		ID:             request.Body.ID,
+		HabitID:        request.Body.HabitID,
+		IsInitiated:    request.Body.IsInitiated,
+		StartTime:      request.Body.StartTime,
+		EntryDate:      request.Body.EntryDate,
+		OriginTimezone: request.Body.OriginTimezone,
+		Duration:       request.Body.Duration,
+		IsPaused:       request.Body.IsPaused,
+		PauseDuration:  request.Body.PauseDuration,
+		UserID:         userID,
+	}
+
+	if err := s.resolveStopwatchEntryMetadata(ctx, userID, stopwatch); err != nil {
+		if errors.Is(err, cases.ErrInvalidEntryDate) {
+			return gen.FinishStopwatch400JSONResponse{Error: "Invalid entry date"}, nil
+		}
+		s.logger.Error("failed to resolve stopwatch timezone", zap.Error(err))
+		return gen.FinishStopwatch500JSONResponse{}, nil
 	}
 
 	err := s.stopwatches.Finish(ctx, stopwatch)
 	if err != nil {
+		if errors.Is(err, cases.ErrInvalidEntryDate) {
+			return gen.FinishStopwatch400JSONResponse{Error: "Invalid entry date"}, nil
+		}
 		s.logger.Error("failed to finish stopwatch", zap.Error(err))
 		return gen.FinishStopwatch500JSONResponse{}, nil
 	}
 
 	return gen.FinishStopwatch204Response{}, nil
+}
+
+// GET /timezone_settings
+func (s *server) GetTimezoneSettings(
+	ctx context.Context,
+	request gen.GetTimezoneSettingsRequestObject,
+) (gen.GetTimezoneSettingsResponseObject, error) {
+	userID, ok := s.auth.GetUserID(ctx)
+	if !ok {
+		return gen.GetTimezoneSettings401Response{}, nil
+	}
+
+	settings, err := s.timezoneSettings.Read(ctx, userID)
+	if err != nil {
+		s.logger.Error("failed to read timezone settings", zap.Error(err))
+		return gen.GetTimezoneSettings500JSONResponse{}, nil
+	}
+	return gen.GetTimezoneSettings200JSONResponse(toAPITimezoneSettings(settings)), nil
+}
+
+// PUT /timezone_settings
+func (s *server) UpdateTimezoneSettings(
+	ctx context.Context,
+	request gen.UpdateTimezoneSettingsRequestObject,
+) (gen.UpdateTimezoneSettingsResponseObject, error) {
+	userID, ok := s.auth.GetUserID(ctx)
+	if !ok {
+		return gen.UpdateTimezoneSettings401Response{}, nil
+	}
+
+	settings := toEntityTimezoneSettings(request.Body)
+	affected, err := s.timezoneSettings.Update(ctx, userID, settings)
+	if err != nil {
+		if errors.Is(err, cases.ErrInvalidTimezoneSettings) {
+			return gen.UpdateTimezoneSettings400JSONResponse{Error: err.Error()}, nil
+		}
+		s.logger.Error("failed to update timezone settings", zap.Error(err))
+		return gen.UpdateTimezoneSettings500JSONResponse{}, nil
+	}
+	return gen.UpdateTimezoneSettings200JSONResponse{AffectedEntries: affected}, nil
+}
+
+// POST /timezone_settings/preview
+func (s *server) PreviewTimezoneSettings(
+	ctx context.Context,
+	request gen.PreviewTimezoneSettingsRequestObject,
+) (gen.PreviewTimezoneSettingsResponseObject, error) {
+	userID, ok := s.auth.GetUserID(ctx)
+	if !ok {
+		return gen.PreviewTimezoneSettings401Response{}, nil
+	}
+
+	settings := toEntityTimezoneSettings(request.Body)
+	affected, err := s.timezoneSettings.Preview(ctx, userID, settings)
+	if err != nil {
+		if errors.Is(err, cases.ErrInvalidTimezoneSettings) {
+			return gen.PreviewTimezoneSettings400JSONResponse{Error: err.Error()}, nil
+		}
+		s.logger.Error("failed to preview timezone settings", zap.Error(err))
+		return gen.PreviewTimezoneSettings500JSONResponse{}, nil
+	}
+	return gen.PreviewTimezoneSettings200JSONResponse{AffectedEntries: affected}, nil
 }
 
 // GET /settings

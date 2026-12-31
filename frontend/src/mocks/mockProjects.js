@@ -1,4 +1,5 @@
 import { addDays } from 'date-fns';
+import { getBrowserTimezone, getISODate } from '../utils/dates';
 
 const mockProjects = [
   {
@@ -617,10 +618,16 @@ for (let i = 0; i < mockProjects.length; i++) {
       user_id: 'mock',
     });
     for (let k = 0; k < habit.targets.length; k++) {
-      habit.targets[k].date_start = addDays(currentDate, habit.targets[k].date_start);
+      const target = habit.targets[k];
+      target.date_start = addDays(currentDate, target.date_start);
+      target.entry_date = getISODate(target.date_start);
+      target.origin_timezone = getBrowserTimezone();
     }
     for (let k = 0; k < habit.data.length; k++) {
-      habit.data[k].date = addDays(currentDate, habit.data[k].date);
+      const dataPoint = habit.data[k];
+      dataPoint.date = addDays(currentDate, dataPoint.date);
+      dataPoint.entry_date = getISODate(dataPoint.date);
+      dataPoint.origin_timezone = getBrowserTimezone();
     }
   }
 }

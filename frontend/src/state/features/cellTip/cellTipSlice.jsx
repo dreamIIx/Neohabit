@@ -7,6 +7,7 @@ export const cellTipSlice = createSlice({
     dateStart: '',
     dateEnd: '',
     actions: 0,
+    timezones: [],
   },
   reducers: {
     changeCellPeriodTo: (state, action) => ({
@@ -15,6 +16,7 @@ export const cellTipSlice = createSlice({
       dateStart: action.payload.dateStart,
       dateEnd: action.payload.dateEnd,
       actions: action.payload.actions,
+      timezones: action.payload.timezones ?? [],
     }),
     changeCellActions: (state, action) => ({
       ...state,

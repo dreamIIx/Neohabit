@@ -1,0 +1,7 @@
+# Use after loading the supplied image archives with docker load.
+services:
+  backend:
+    image: neohabit-backend:local-tz-fix
+
+  frontend:
+    image: neohabit-frontend:local-tz-fix

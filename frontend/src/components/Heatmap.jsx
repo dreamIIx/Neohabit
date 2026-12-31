@@ -11,14 +11,21 @@ import {
   addMilliseconds,
 } from 'date-fns';
 import { CellPeriod, CellDummy } from './HeatmapCells';
-import { areAscending, minValidDate, maxValidDate } from '../utils/dates';
+import { addEntryTimezone } from '../utils/entryTimezones';
+import {
+  areAscending,
+  getHabitDataDate,
+  getHabitTargetDate,
+  minValidDate,
+  maxValidDate,
+} from '../utils/dates';
 
 function getWindowDateStart(dateStart, firstTarget) {
   if (firstTarget) {
     const diffInCycles = Math.floor(
-      differenceInDays(dateStart, firstTarget.date_start) / firstTarget.period,
+      differenceInDays(dateStart, getHabitTargetDate(firstTarget)) / firstTarget.period,
     );
-    return addDays(firstTarget.date_start, diffInCycles * firstTarget.period);
+    return addDays(getHabitTargetDate(firstTarget), diffInCycles * firstTarget.period);
   }
   return undefined;
 }
@@ -26,9 +33,9 @@ function getWindowDateStart(dateStart, firstTarget) {
 function getWindowDateEnd(dateEnd, lastTarget) {
   if (lastTarget) {
     const diffInCycles = Math.ceil(
-      differenceInDays(dateEnd, lastTarget.date_start) / lastTarget.period,
+      differenceInDays(dateEnd, getHabitTargetDate(lastTarget)) / lastTarget.period,
     );
-    return endOfDay(addDays(lastTarget.date_start, diffInCycles * lastTarget.period + 1));
+    return endOfDay(addDays(getHabitTargetDate(lastTarget), diffInCycles * lastTarget.period + 1));
   }
   return undefined;
 }
@@ -54,8 +61,8 @@ export default function Heatmap({
   const data = habit?.data ?? [];
   const targets = habit?.targets ?? [];
 
-  const fti = targets.findLastIndex((t) => areAscending(new Date(t.date_start), dateStart));
-  const lti = targets.findLastIndex((t) => areAscending(new Date(t.date_start), dateEnd));
+  const fti = targets.findLastIndex((t) => areAscending(getHabitTargetDate(t), dateStart));
+  const lti = targets.findLastIndex((t) => areAscending(getHabitTargetDate(t), dateEnd));
   const firstTarget = targets[fti];
   const lastTarget = targets[lti];
 
@@ -66,8 +73,8 @@ export default function Heatmap({
   const habitStartDate = minValidDate(
     habitCreatedAt,
     windowDateStart,
-    targets.length > 0 && new Date(targets[0]?.date_start),
-    data.length > 0 && new Date(data[0]?.date),
+    targets.length > 0 && getHabitTargetDate(targets[0]),
+    data.length > 0 && getHabitDataDate(data[0]),
   );
   const daysToHabitStart = differenceInDays(habitStartDate, dateStart);
 
@@ -100,7 +107,7 @@ export default function Heatmap({
       }
     : [];
 
-  const firstTargetDateStart = startOfDay(targets.length && targets[0]?.date_start);
+  const firstTargetDateStart = targets.length > 0 ? getHabitTargetDate(targets[0]) : new Date(NaN);
   const bucketBeforeTargetBucket = areAscending(dateStart, firstTargetDateStart, dateEnd)
     ? {
         dateStart: max([startOfDay(habitStartDate), dateStart]),
@@ -110,12 +117,9 @@ export default function Heatmap({
     : [];
 
   const targetBuckets = targets.slice(Math.max(fti, 0), lti + 1).flatMap((t, i, ts) => {
-    const bucketsDateStart = maxValidDate(
-      startOfDay(new Date(t.date_start)),
-      startOfDay(windowDateStart),
-    );
+    const bucketsDateStart = maxValidDate(getHabitTargetDate(t), startOfDay(windowDateStart));
     const nextTarget = i + 1 < lti + 1 ? ts[i + 1] : undefined;
-    const nextTargetDateStart = startOfDay(new Date(nextTarget?.date_start));
+    const nextTargetDateStart = nextTarget ? getHabitTargetDate(nextTarget) : new Date(NaN);
     const bucketsDateEnd = minValidDate(
       endOfDay(new Date(t.date_end)),
       nextTargetDateStart,
@@ -147,12 +151,14 @@ export default function Heatmap({
     lastBucket,
   ].flatMap((b) => b);
 
-  const firstDataIndex = data.findIndex((d) => areAscending(windowDateStart || dateStart, d.date));
+  const firstDataIndex = data.findIndex((d) =>
+    areAscending(windowDateStart || dateStart, getHabitDataDate(d)),
+  );
   let j = firstDataIndex === -1 ? data.length : firstDataIndex;
 
   const hasNextDataPoint = (bucket) =>
     j < data.length
-      ? areAscending(bucket.dateStart, new Date(data[j].date), bucket.dateEnd)
+      ? areAscending(bucket.dateStart, getHabitDataDate(data[j]), bucket.dateEnd)
       : undefined;
 
   // Populating buckets with data and turning them into cells
@@ -162,8 +168,10 @@ export default function Heatmap({
     if (typeof b.targetIndex === 'number') {
       // TODO: Handling of sequences
       let value = 0;
+      const timezones = [];
       while (hasNextDataPoint(b)) {
         value += data[j].value;
+        addEntryTimezone(timezones, data[j]);
         j += 1;
       }
       maxValue = Math.max(maxValue, value);
@@ -178,6 +186,7 @@ export default function Heatmap({
           dateStart={startOfDay(max([b.dateStart, dateStart]))}
           dateEnd={endOfDay(min([b.dateEnd, dateEnd]))}
           value={value}
+          timezones={[...timezones]}
           targetValue={targets[b.targetIndex].value}
           basePeriod={24}
           vertical={vertical}
@@ -195,13 +204,14 @@ export default function Heatmap({
       dateStart: !b.dummy && !is2D ? max([b.dateStart, dateStart]) : b.dateStart,
       value: 0,
       dummy: b.dummy,
+      timezones: [],
     };
     const cells = [];
 
     let date;
     let bucketHasDataPoints = false;
     while (hasNextDataPoint(b)) {
-      date = startOfDay(new Date(data[j].date));
+      date = getHabitDataDate(data[j]);
 
       // Handle the [previous period], up to the # data point:  [----]# or [#----]# or [#]#
       if (differenceInDays(date, cell.dateStart) >= 1) {
@@ -209,18 +219,19 @@ export default function Heatmap({
         if (cell.value) {
           cell.dateEnd = endOfDay(cell.dateStart);
           cells.push(cell);
-          cell = { dateStart: addDays(cell.dateStart, 1), value: 0 };
+          cell = { dateStart: addDays(cell.dateStart, 1), value: 0, timezones: [] };
         }
 
         // Handle {empty period}:  [#{----}]# or [{----}]#
         if (differenceInDays(date, cell.dateStart) >= 1) {
           cell.dateEnd = subMilliseconds(date, 1);
           cells.push(cell);
-          cell = { dateStart: date, value: 0 };
+          cell = { dateStart: date, value: 0, timezones: [] };
         }
       }
 
       cell.value += data[j].value;
+      addEntryTimezone(cell.timezones, data[j]);
       cell.dateEnd = endOfDay(date);
       maxValue = Math.max(maxValue, cell.value);
       j += 1;
@@ -230,7 +241,12 @@ export default function Heatmap({
     if (bucketHasDataPoints) {
       // Handle the last data point # and the ---- empty period after (if it exists):  [#] and [#----]
       cells.push(cell);
-      cell = { dateStart: addDays(date, 1), dateEnd: b.dateEnd, value: 0 };
+      cell = {
+        dateStart: addDays(date, 1),
+        dateEnd: b.dateEnd,
+        value: 0,
+        timezones: [],
+      };
       if (areAscending(cell.dateStart, cell.dateEnd)) {
         cells.push(cell);
       }
@@ -250,6 +266,7 @@ export default function Heatmap({
             dateStart={startOfDay(c.dateStart)}
             dateEnd={endOfDay(c.dateEnd)}
             value={c.value}
+            timezones={[...c.timezones]}
             basePeriod={24}
             vertical={vertical}
             elimination={elimination}

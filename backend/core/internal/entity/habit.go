@@ -24,40 +24,48 @@ type HabitFilter struct {
 }
 
 type HabitData struct {
-	ID            uuid.UUID
-	HabitID       uuid.UUID
-	Date          time.Time
-	Value         int
-	Duration      *int64
-	PauseDuration *int64
-	CreatedAt     time.Time
-	UpdatedAt     time.Time
+	ID                 uuid.UUID
+	HabitID            uuid.UUID
+	Date               time.Time
+	EntryDate          *string `json:"entry_date"`
+	OriginTimezone     *string `json:"origin_timezone"`
+	DateIsCalendarOnly bool    `json:"date_is_calendar_only"`
+	Value              int
+	Duration           *int64
+	PauseDuration      *int64
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
 }
 
 type HabitDataPeriod struct {
-	HabitID     uuid.UUID
-	PeriodStart time.Time
-	PeriodEnd   time.Time
-	Amount      int
+	HabitID        uuid.UUID
+	PeriodStart    time.Time
+	PeriodEnd      time.Time
+	EntryDateStart *string
+	EntryDateEnd   *string
+	Amount         int
 }
 
 type HabitTarget struct {
-	ID              uuid.UUID
-	HabitID         uuid.UUID
-	DateStart       time.Time `json:"date_start"`
-	DateEnd         time.Time `json:"date_end"`
-	Value           int
-	Period          int
-	ValueUnit       string
-	PeriodUnit      PeriodUnit
-	IsASequence     bool
-	Sequence        []int
-	IsArchiving     bool `json:"is_archiving"`
-	IsNumeric       bool
-	IsMonochromatic bool
-	MoreIsBad       bool
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
+	ID                 uuid.UUID
+	HabitID            uuid.UUID
+	DateStart          time.Time `json:"date_start"`
+	DateEnd            time.Time `json:"date_end"`
+	EntryDate          *string   `json:"entry_date"`
+	OriginTimezone     *string   `json:"origin_timezone"`
+	DateIsCalendarOnly bool      `json:"date_is_calendar_only"`
+	Value              int
+	Period             int
+	ValueUnit          string
+	PeriodUnit         PeriodUnit
+	IsASequence        bool
+	Sequence           []int
+	IsArchiving        bool `json:"is_archiving"`
+	IsNumeric          bool
+	IsMonochromatic    bool
+	MoreIsBad          bool
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
 }
 
 type PeriodUnit uint8

@@ -13,7 +13,7 @@ import { HeatmapMonthsDaily, HeatmapDays } from './HeatmapDateAxes';
 import { OverviewTopbarRight, NextPeriodButton, PreviousPeriodButton } from './DatePickers';
 import { HabitOverview, HabitAddButton } from './HabitComponents';
 import { generateShades } from '../hooks/usePaletteGenerator';
-import { minValidDate } from '../utils/dates';
+import { getHabitDataDate, getHabitTargetDate, minValidDate } from '../utils/dates';
 
 export default function Project({
   project,
@@ -93,8 +93,8 @@ export default function Project({
       differenceInDays(
         minValidDate(
           new Date(habit.created_at),
-          habit?.targets?.length > 0 && new Date(habit?.targets[0].date_start),
-          habit?.data?.length > 0 && new Date(habit?.data[0]?.date),
+          habit?.targets?.length > 0 && getHabitTargetDate(habit.targets[0]),
+          habit?.data?.length > 0 && getHabitDataDate(habit.data[0]),
         ),
         globalDateEnd,
       ) > 0 ? (

@@ -13,7 +13,7 @@ const api = createApi({
     },
   }),
   // tagTypes: ['Heatmaps'],
-  tagTypes: ['HabitsOutsideProjects'],
+  tagTypes: ['HabitsOutsideProjects', 'TimezoneSettings', 'Habits', 'Projects'],
   endpoints: () => ({}),
 });
 

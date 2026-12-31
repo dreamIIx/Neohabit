@@ -1,4 +1,13 @@
-import { formatISO, addDays, compareDesc, min, max, isValid } from 'date-fns';
+import {
+  compareAsc,
+  compareDesc,
+  formatISO,
+  isValid,
+  max,
+  min,
+  parseISO,
+  startOfDay,
+} from 'date-fns';
 
 function formatDate(date) {
   return date.toLocaleString('en-US', {
@@ -17,10 +26,47 @@ function getISODate(date) {
   return formatISO(date, { representation: 'date' });
 }
 
+function parseLocalDate(date) {
+  if (typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return parseISO(date);
+  }
+  return new Date(date);
+}
+
+function getBrowserTimezone() {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+}
+
+// Kept for compatibility with existing imports. Date-only URL values must not
+// be converted through UTC because that changes their calendar day.
 function getUTCOffsettedDate(date = new Date()) {
-  return formatISO(addDays(date, new Date().getTimezoneOffset() > 0 * 1), {
-    representation: 'date',
-  });
+  return getISODate(date);
+}
+
+function getHabitDataDate(dataPoint) {
+  if (dataPoint?.entry_date) {
+    return parseISO(dataPoint.entry_date);
+  }
+  return startOfDay(new Date(dataPoint?.date));
+}
+
+function getHabitTargetDate(target) {
+  if (target?.entry_date) {
+    return parseISO(target.entry_date);
+  }
+  return startOfDay(new Date(target?.date_start));
+}
+
+function compareHabitDataPoints(a, b) {
+  const dayComparison = compareAsc(getHabitDataDate(a), getHabitDataDate(b));
+  if (dayComparison !== 0) return dayComparison;
+  return compareAsc(new Date(a.date), new Date(b.date));
+}
+
+function compareHabitTargets(a, b) {
+  const dayComparison = compareAsc(getHabitTargetDate(a), getHabitTargetDate(b));
+  if (dayComparison !== 0) return dayComparison;
+  return compareAsc(new Date(a.date_start), new Date(b.date_start));
 }
 
 function areAscending(...dates) {
@@ -38,4 +84,17 @@ function maxValidDate(...dates) {
   return max(dates.filter((d) => isValid(d)));
 }
 
-export { formatDate, getISODate, getUTCOffsettedDate, areAscending, minValidDate, maxValidDate };
+export {
+  formatDate,
+  getISODate,
+  parseLocalDate,
+  getBrowserTimezone,
+  getUTCOffsettedDate,
+  getHabitDataDate,
+  getHabitTargetDate,
+  compareHabitDataPoints,
+  compareHabitTargets,
+  areAscending,
+  minValidDate,
+  maxValidDate,
+};

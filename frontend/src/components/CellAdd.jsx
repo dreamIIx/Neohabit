@@ -6,13 +6,17 @@ import { Icon } from '@mdi/react';
 import { mdiPlus } from '@mdi/js';
 import { useCreateHabitDataPointMutation } from '../state/services/habitData';
 import { useCreateHabitTargetMutation } from '../state/services/habitTarget';
+import { useGetTimezoneSettingsQuery } from '../state/services/timezoneSettings';
 import { close } from '../state/features/cellAdd/cellAddSlice';
+import { parseLocalDate } from '../utils/dates';
+import { resolveTimezoneForDate } from '../utils/timezoneSettings';
 import { DateField, ActionsField, PeriodField } from './CellAddFields';
 
 export default function CellAdd() {
   const dispatch = useDispatch();
   const [createHabitDataPoint] = useCreateHabitDataPointMutation();
   const [createHabitTarget] = useCreateHabitTargetMutation();
+  const timezoneSettings = useGetTimezoneSettingsQuery();
   const { habitID, isTarget, isActive } = useSelector((state) => state.cellAdd);
   const closeDropdown = () => {
     dispatch(close());
@@ -27,10 +31,23 @@ export default function CellAdd() {
     };
   });
   const onSubmit = (values) => {
+    const entryDate = values.date;
+    // Date-only forms have no wall time; midday UTC avoids assigning the
+    // previous/next calendar day merely because of the browser's zone.
+    const originTimezone = resolveTimezoneForDate(
+      `${entryDate}T12:00:00.000Z`,
+      timezoneSettings.data,
+    );
     if (!values.is_target) {
       createHabitDataPoint({
         habitID,
-        values: { value: +values.value, date: new Date(values.date) },
+        values: {
+          value: +values.value,
+          date: parseLocalDate(entryDate),
+          entry_date: entryDate,
+          origin_timezone: originTimezone,
+          date_is_calendar_only: true,
+        },
       });
     } else {
       createHabitTarget({
@@ -39,7 +56,10 @@ export default function CellAdd() {
           is_target: true,
           value: +values.value,
           period: +values.period,
-          date_start: new Date(values.date),
+          date_start: parseLocalDate(entryDate),
+          entry_date: entryDate,
+          origin_timezone: originTimezone,
+          date_is_calendar_only: true,
         },
       });
     }
@@ -73,7 +93,7 @@ function CellAddPointForm({ onSubmit }) {
         value: 1,
       }}
       onSubmit={onSubmit}
-      render={({ handleSubmit, invalid, form, submitting, pristine, values }) => (
+      render={({ handleSubmit, invalid, form, submitting }) => (
         <form
           onSubmit={async (e) => {
             await handleSubmit(e);
@@ -104,7 +124,7 @@ function CellAddTargetForm({ onSubmit }) {
         is_target: true,
       }}
       onSubmit={onSubmit}
-      render={({ handleSubmit, invalid, form, submitting, pristine, values }) => (
+      render={({ handleSubmit, invalid, form, submitting }) => (
         <form
           onSubmit={async (e) => {
             await handleSubmit(e);

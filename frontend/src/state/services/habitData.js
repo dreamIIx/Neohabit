@@ -2,7 +2,8 @@ import api from './api';
 import { habitApi } from './habit';
 import { projectApi } from './project';
 import { findFirstIndexBsearch } from '../../utils/binarySearch';
-import { areAscending } from '../../utils/dates';
+import { compareHabitDataPoints } from '../../utils/dates';
+import { getPeriodBounds } from '../../utils/habitDataPeriod';
 
 export const habitDataApi = api.injectEndpoints({
   endpoints: (builder) => ({
@@ -13,7 +14,7 @@ export const habitDataApi = api.injectEndpoints({
         method: 'POST',
       }),
       async onQueryStarted({ habitID, values }, { dispatch }) {
-        const isAfterDataPoint = (dataPoint) => areAscending(values.date, dataPoint.date);
+        const isAfterDataPoint = (dataPoint) => compareHabitDataPoints(values, dataPoint) <= 0;
         const addDataPointToHabit = (habit) => {
           if (habit) {
             const i = findFirstIndexBsearch(habit.data, isAfterDataPoint);
@@ -53,15 +54,14 @@ export const habitDataApi = api.injectEndpoints({
         method: 'POST',
       }),
       async onQueryStarted({ habitID, values }, { dispatch }) {
-        const isAfterPeriodStart = (dataPoint) => areAscending(values.period_start, dataPoint.date);
-        const isAfterPeriodEnd = (dataPoint) => areAscending(values.period_end, dataPoint.date);
         const reduceDataPointsBetweenDatesByAmount = (habit) => {
           if (habit) {
-            const i = findFirstIndexBsearch(habit.data, isAfterPeriodStart);
-            const j = findFirstIndexBsearch(habit.data, isAfterPeriodEnd);
+            const { first, afterLast } = getPeriodBounds(habit.data, values);
+            const last = (afterLast !== -1 ? afterLast : habit.data.length) - 1;
             let remainingAmount = values.amount;
-            if (i !== -1) {
-              for (let k = i; k <= (j !== -1 ? j : habit.data.length - 1); k += 1) {
+            if (first !== -1) {
+              // Match the backend: reduce the newest points in the period first.
+              for (let k = last; k >= first && remainingAmount > 0; k -= 1) {
                 const d = habit.data[k];
                 if (d.value <= remainingAmount) {
                   remainingAmount -= d.value;
@@ -103,18 +103,12 @@ export const habitDataApi = api.injectEndpoints({
         method: 'DELETE',
       }),
       async onQueryStarted({ habitID, values }, { dispatch }) {
-        const isAfterPeriodStart = (dataPoint) => areAscending(values.period_start, dataPoint.date);
-        const isAfterPeriodEnd = (dataPoint) => areAscending(values.period_end, dataPoint.date);
         const deleteAllDataPointsBetweenDates = (habit) => {
           if (habit) {
-            const i = findFirstIndexBsearch(habit.data, isAfterPeriodStart);
-            const j = findFirstIndexBsearch(habit.data, isAfterPeriodEnd);
-            if (i !== -1) {
-              if (j !== -1) {
-                habit.data.splice(i, j - i);
-              } else {
-                habit.data.splice(i);
-              }
+            const { first, afterLast } = getPeriodBounds(habit.data, values);
+            if (first !== -1) {
+              const deleteCount = (afterLast !== -1 ? afterLast : habit.data.length) - first;
+              if (deleteCount > 0) habit.data.splice(first, deleteCount);
             }
           }
         };

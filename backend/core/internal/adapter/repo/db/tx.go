@@ -60,6 +60,16 @@ func (tm *TxManager) WithTx(ctx context.Context, fn func(context.Context) (any, 
 	return result, nil
 }
 
+// ExecutorFromContext returns the active transaction when fn is running inside
+// WithTx, or the supplied pool otherwise. Repositories use this to participate
+// in the transaction manager's atomic unit of work.
+func ExecutorFromContext(ctx context.Context, pool PoolTX) PoolTX {
+	if tx := getTransactionFromContext(ctx); tx != nil {
+		return tx
+	}
+	return pool
+}
+
 // getTransactionFromContext retrieves the transaction from context
 func getTransactionFromContext(ctx context.Context) pgx.Tx {
 	tx, ok := ctx.Value(txKey{}).(pgx.Tx)

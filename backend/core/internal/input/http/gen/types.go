@@ -41,6 +41,9 @@ const (
 	InProgress  SkillStatus = "in-progress"
 )
 
+// CalendarDate Calendar date in YYYY-MM-DD format
+type CalendarDate = string
+
 // Color defines model for Color.
 type Color = string
 
@@ -82,16 +85,34 @@ type Habit struct {
 type HabitData struct {
 	Date Date `json:"date"`
 
+	// DateIsCalendarOnly Preserve the user-selected entry_date during timezone recalculation
+	DateIsCalendarOnly *bool `json:"date_is_calendar_only,omitempty"`
+
+	// EntryDate Calendar date in YYYY-MM-DD format
+	EntryDate *CalendarDate `json:"entry_date,omitempty"`
+
+	// OriginTimezone IANA timezone in which the entry date originated
+	OriginTimezone *string `json:"origin_timezone,omitempty"`
+
 	// Value How many times the activity was completed this day
 	Value int `json:"value"`
 }
 
 // HabitTarget defines model for HabitTarget.
 type HabitTarget struct {
-	DateEnd     *Date `json:"date_end,omitempty"`
-	DateStart   Date  `json:"date_start"`
-	ID          *UUID `json:"id,omitempty"`
-	IsArchiving bool  `json:"is_archiving"`
+	DateEnd *Date `json:"date_end,omitempty"`
+
+	// DateIsCalendarOnly Preserve the user-selected entry_date during timezone recalculation
+	DateIsCalendarOnly *bool `json:"date_is_calendar_only,omitempty"`
+	DateStart          Date  `json:"date_start"`
+
+	// EntryDate Calendar date in YYYY-MM-DD format
+	EntryDate   *CalendarDate `json:"entry_date,omitempty"`
+	ID          *UUID         `json:"id,omitempty"`
+	IsArchiving bool          `json:"is_archiving"`
+
+	// OriginTimezone IANA timezone in which the entry date originated
+	OriginTimezone *string `json:"origin_timezone,omitempty"`
 
 	// Period How many days you have to complete the activity
 	Period int `json:"period"`
@@ -201,11 +222,17 @@ type Stopwatch struct {
 	CreatedAt *Date `json:"created_at,omitempty"`
 
 	// Duration Stopwatch duration in milliseconds
-	Duration    *int64 `json:"duration,omitempty"`
-	HabitID     *UUID  `json:"habit_id,omitempty"`
-	ID          UUID   `json:"id"`
-	IsInitiated *bool  `json:"is_initiated,omitempty"`
-	IsPaused    *bool  `json:"is_paused,omitempty"`
+	Duration *int64 `json:"duration,omitempty"`
+
+	// EntryDate Calendar date in YYYY-MM-DD format
+	EntryDate   *CalendarDate `json:"entry_date,omitempty"`
+	HabitID     *UUID         `json:"habit_id,omitempty"`
+	ID          UUID          `json:"id"`
+	IsInitiated *bool         `json:"is_initiated,omitempty"`
+	IsPaused    *bool         `json:"is_paused,omitempty"`
+
+	// OriginTimezone IANA timezone in which the stopwatch start date originated
+	OriginTimezone *string `json:"origin_timezone,omitempty"`
 
 	// PauseDuration Stopwatch pause duration in milliseconds
 	PauseDuration *int64 `json:"pause_duration,omitempty"`
@@ -232,6 +259,46 @@ type Task struct {
 	UserID    UUID  `json:"user_id"`
 }
 
+// TimezoneRange defines model for TimezoneRange.
+type TimezoneRange struct {
+	ID UUID `json:"id"`
+
+	// Timezone IANA timezone for this half-open occurrence range
+	Timezone  string     `json:"timezone"`
+	ValidFrom Date       `json:"valid_from"`
+	ValidTo   *time.Time `json:"valid_to"`
+}
+
+// TimezoneRangeInput defines model for TimezoneRangeInput.
+type TimezoneRangeInput struct {
+	ID *UUID `json:"id,omitempty"`
+
+	// Timezone IANA timezone for this half-open occurrence range
+	Timezone  string     `json:"timezone"`
+	ValidFrom Date       `json:"valid_from"`
+	ValidTo   *time.Time `json:"valid_to"`
+}
+
+// TimezoneRecalculation defines model for TimezoneRecalculation.
+type TimezoneRecalculation struct {
+	// AffectedEntries Total changed habit data, habit targets, and stopwatches
+	AffectedEntries int `json:"affected_entries"`
+}
+
+// TimezoneSettings defines model for TimezoneSettings.
+type TimezoneSettings struct {
+	// DefaultTimezone IANA fallback timezone
+	DefaultTimezone string          `json:"default_timezone"`
+	Ranges          []TimezoneRange `json:"ranges"`
+}
+
+// TimezoneSettingsInput defines model for TimezoneSettingsInput.
+type TimezoneSettingsInput struct {
+	// DefaultTimezone IANA fallback timezone
+	DefaultTimezone string               `json:"default_timezone"`
+	Ranges          []TimezoneRangeInput `json:"ranges"`
+}
+
 // UUID defines model for UUID.
 type UUID = openapi_types.UUID
 
@@ -248,15 +315,26 @@ type User struct {
 
 // DeleteAllHabitDataPointsBetweenDatesJSONBody defines parameters for DeleteAllHabitDataPointsBetweenDates.
 type DeleteAllHabitDataPointsBetweenDatesJSONBody struct {
-	PeriodEnd   Date `json:"period_end"`
-	PeriodStart Date `json:"period_start"`
+	// EntryDateEnd Calendar date in YYYY-MM-DD format
+	EntryDateEnd *CalendarDate `json:"entry_date_end,omitempty"`
+
+	// EntryDateStart Calendar date in YYYY-MM-DD format
+	EntryDateStart *CalendarDate `json:"entry_date_start,omitempty"`
+	PeriodEnd      Date          `json:"period_end"`
+	PeriodStart    Date          `json:"period_start"`
 }
 
 // ReduceHabitDataPointsBetweenDatesByAmountJSONBody defines parameters for ReduceHabitDataPointsBetweenDatesByAmount.
 type ReduceHabitDataPointsBetweenDatesByAmountJSONBody struct {
-	Amount      int  `json:"amount"`
-	PeriodEnd   Date `json:"period_end"`
-	PeriodStart Date `json:"period_start"`
+	Amount int `json:"amount"`
+
+	// EntryDateEnd Calendar date in YYYY-MM-DD format
+	EntryDateEnd *CalendarDate `json:"entry_date_end,omitempty"`
+
+	// EntryDateStart Calendar date in YYYY-MM-DD format
+	EntryDateStart *CalendarDate `json:"entry_date_start,omitempty"`
+	PeriodEnd      Date          `json:"period_end"`
+	PeriodStart    Date          `json:"period_start"`
 }
 
 // LoginJSONBody defines parameters for Login.
@@ -344,3 +422,9 @@ type CreateTaskJSONRequestBody CreateTaskJSONBody
 
 // UpdateTaskJSONRequestBody defines body for UpdateTask for application/json ContentType.
 type UpdateTaskJSONRequestBody = Task
+
+// UpdateTimezoneSettingsJSONRequestBody defines body for UpdateTimezoneSettings for application/json ContentType.
+type UpdateTimezoneSettingsJSONRequestBody = TimezoneSettingsInput
+
+// PreviewTimezoneSettingsJSONRequestBody defines body for PreviewTimezoneSettings for application/json ContentType.
+type PreviewTimezoneSettingsJSONRequestBody = TimezoneSettingsInput

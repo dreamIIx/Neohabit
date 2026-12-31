@@ -16,7 +16,10 @@ import { useCreateHabitDataPointMutation } from '../state/services/habitData';
 import { changeHabitTo } from '../state/features/cellAdd/cellAddSlice';
 import { changeTo } from '../state/features/overlay/overlaySlice';
 import { useUpdateStopwatchMutation } from '../state/services/stopwatch';
+import { useGetTimezoneSettingsQuery } from '../state/services/timezoneSettings';
 import { getNumericTextColor, getColorShade } from '../hooks/usePaletteGenerator';
+import { getDateInTimezone } from '../utils/entryTimezones';
+import { resolveTimezoneForDate } from '../utils/timezoneSettings';
 
 import Heatmap from './Heatmap';
 
@@ -32,6 +35,7 @@ function HabitControls({
 }) {
   const [updateStopwatch] = useUpdateStopwatchMutation();
   const [createHabitDataPoint] = useCreateHabitDataPointMutation();
+  const timezoneSettings = useGetTimezoneSettingsQuery();
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const setStopwatchHabit = () => {
@@ -43,9 +47,16 @@ function HabitControls({
     dispatch(changeTo({ type: 'stopwatch' }));
   };
   const addCell = async () => {
+    const now = new Date();
+    const originTimezone = resolveTimezoneForDate(now, timezoneSettings.data);
     await createHabitDataPoint({
       habitID: habit.id,
-      values: { value: 1, date: new Date() },
+      values: {
+        value: 1,
+        date: now,
+        entry_date: getDateInTimezone(now, originTimezone),
+        origin_timezone: originTimezone,
+      },
     });
   };
   const openCellAddDropdown = (e, isTarget) => {

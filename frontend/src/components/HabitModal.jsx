@@ -17,7 +17,7 @@ import {
 import { useDeleteHabitTargetMutation } from '../state/services/habitTarget';
 import { useUpdateSettingsMutation, useGetSettingsQuery } from '../state/services/settings';
 import { getNumericTextColor } from '../hooks/usePaletteGenerator';
-import { formatDate } from '../utils/dates';
+import { formatDate, getHabitTargetDate } from '../utils/dates';
 
 export default function HabitModal({ habitID, projectID, closeOverlay }) {
   const projects = useGetProjectsQuery();
@@ -264,9 +264,10 @@ export default function HabitModal({ habitID, projectID, closeOverlay }) {
                       <div>Period</div>
                     </div>
                     {habit.targets.map((target, i, ts) => {
-                      const targetDateStart = new Date(target.date_start);
+                      const targetDateStart = getHabitTargetDate(target);
                       const overriden =
-                        i < ts.length - 1 && isSameDay(ts[i + 1].date_start, targetDateStart);
+                        i < ts.length - 1 &&
+                        isSameDay(getHabitTargetDate(ts[i + 1]), targetDateStart);
 
                       return (
                         <div

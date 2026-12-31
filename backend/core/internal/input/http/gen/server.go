@@ -115,6 +115,15 @@ type ServerInterface interface {
 	// List tasks
 	// (GET /tasks)
 	ListTasks(w http.ResponseWriter, r *http.Request)
+	// Returns user's timezone settings
+	// (GET /timezone_settings)
+	GetTimezoneSettings(w http.ResponseWriter, r *http.Request)
+	// Replace timezone settings and recalculate entry dates
+	// (PUT /timezone_settings)
+	UpdateTimezoneSettings(w http.ResponseWriter, r *http.Request)
+	// Preview entry changes without saving timezone settings
+	// (POST /timezone_settings/preview)
+	PreviewTimezoneSettings(w http.ResponseWriter, r *http.Request)
 	// Delete authorized user and all related data
 	// (DELETE /user)
 	DeleteUser(w http.ResponseWriter, r *http.Request)
@@ -322,6 +331,24 @@ func (_ Unimplemented) UpdateTask(w http.ResponseWriter, r *http.Request, taskID
 // List tasks
 // (GET /tasks)
 func (_ Unimplemented) ListTasks(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Returns user's timezone settings
+// (GET /timezone_settings)
+func (_ Unimplemented) GetTimezoneSettings(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Replace timezone settings and recalculate entry dates
+// (PUT /timezone_settings)
+func (_ Unimplemented) UpdateTimezoneSettings(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Preview entry changes without saving timezone settings
+// (POST /timezone_settings/preview)
+func (_ Unimplemented) PreviewTimezoneSettings(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1159,6 +1186,66 @@ func (siw *ServerInterfaceWrapper) ListTasks(w http.ResponseWriter, r *http.Requ
 	handler.ServeHTTP(w, r)
 }
 
+// GetTimezoneSettings operation middleware
+func (siw *ServerInterfaceWrapper) GetTimezoneSettings(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetTimezoneSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateTimezoneSettings operation middleware
+func (siw *ServerInterfaceWrapper) UpdateTimezoneSettings(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateTimezoneSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PreviewTimezoneSettings operation middleware
+func (siw *ServerInterfaceWrapper) PreviewTimezoneSettings(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewTimezoneSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // DeleteUser operation middleware
 func (siw *ServerInterfaceWrapper) DeleteUser(w http.ResponseWriter, r *http.Request) {
 
@@ -1410,6 +1497,15 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/tasks", wrapper.ListTasks)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/timezone_settings", wrapper.GetTimezoneSettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/timezone_settings", wrapper.UpdateTimezoneSettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/timezone_settings/preview", wrapper.PreviewTimezoneSettings)
 	})
 	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/user", wrapper.DeleteUser)
@@ -2903,6 +2999,125 @@ func (response ListTasks500JSONResponse) VisitListTasksResponse(w http.ResponseW
 	return json.NewEncoder(w).Encode(response)
 }
 
+type GetTimezoneSettingsRequestObject struct {
+}
+
+type GetTimezoneSettingsResponseObject interface {
+	VisitGetTimezoneSettingsResponse(w http.ResponseWriter) error
+}
+
+type GetTimezoneSettings200JSONResponse TimezoneSettings
+
+func (response GetTimezoneSettings200JSONResponse) VisitGetTimezoneSettingsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type GetTimezoneSettings401Response struct {
+}
+
+func (response GetTimezoneSettings401Response) VisitGetTimezoneSettingsResponse(w http.ResponseWriter) error {
+	w.WriteHeader(401)
+	return nil
+}
+
+type GetTimezoneSettings500JSONResponse ErrorResponse
+
+func (response GetTimezoneSettings500JSONResponse) VisitGetTimezoneSettingsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateTimezoneSettingsRequestObject struct {
+	Body *UpdateTimezoneSettingsJSONRequestBody
+}
+
+type UpdateTimezoneSettingsResponseObject interface {
+	VisitUpdateTimezoneSettingsResponse(w http.ResponseWriter) error
+}
+
+type UpdateTimezoneSettings200JSONResponse TimezoneRecalculation
+
+func (response UpdateTimezoneSettings200JSONResponse) VisitUpdateTimezoneSettingsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateTimezoneSettings400JSONResponse ErrorResponse
+
+func (response UpdateTimezoneSettings400JSONResponse) VisitUpdateTimezoneSettingsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateTimezoneSettings401Response struct {
+}
+
+func (response UpdateTimezoneSettings401Response) VisitUpdateTimezoneSettingsResponse(w http.ResponseWriter) error {
+	w.WriteHeader(401)
+	return nil
+}
+
+type UpdateTimezoneSettings500JSONResponse ErrorResponse
+
+func (response UpdateTimezoneSettings500JSONResponse) VisitUpdateTimezoneSettingsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type PreviewTimezoneSettingsRequestObject struct {
+	Body *PreviewTimezoneSettingsJSONRequestBody
+}
+
+type PreviewTimezoneSettingsResponseObject interface {
+	VisitPreviewTimezoneSettingsResponse(w http.ResponseWriter) error
+}
+
+type PreviewTimezoneSettings200JSONResponse TimezoneRecalculation
+
+func (response PreviewTimezoneSettings200JSONResponse) VisitPreviewTimezoneSettingsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type PreviewTimezoneSettings400JSONResponse ErrorResponse
+
+func (response PreviewTimezoneSettings400JSONResponse) VisitPreviewTimezoneSettingsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type PreviewTimezoneSettings401Response struct {
+}
+
+func (response PreviewTimezoneSettings401Response) VisitPreviewTimezoneSettingsResponse(w http.ResponseWriter) error {
+	w.WriteHeader(401)
+	return nil
+}
+
+type PreviewTimezoneSettings500JSONResponse ErrorResponse
+
+func (response PreviewTimezoneSettings500JSONResponse) VisitPreviewTimezoneSettingsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
 type DeleteUserRequestObject struct {
 }
 
@@ -3077,6 +3292,15 @@ type StrictServerInterface interface {
 	// List tasks
 	// (GET /tasks)
 	ListTasks(ctx context.Context, request ListTasksRequestObject) (ListTasksResponseObject, error)
+	// Returns user's timezone settings
+	// (GET /timezone_settings)
+	GetTimezoneSettings(ctx context.Context, request GetTimezoneSettingsRequestObject) (GetTimezoneSettingsResponseObject, error)
+	// Replace timezone settings and recalculate entry dates
+	// (PUT /timezone_settings)
+	UpdateTimezoneSettings(ctx context.Context, request UpdateTimezoneSettingsRequestObject) (UpdateTimezoneSettingsResponseObject, error)
+	// Preview entry changes without saving timezone settings
+	// (POST /timezone_settings/preview)
+	PreviewTimezoneSettings(ctx context.Context, request PreviewTimezoneSettingsRequestObject) (PreviewTimezoneSettingsResponseObject, error)
 	// Delete authorized user and all related data
 	// (DELETE /user)
 	DeleteUser(ctx context.Context, request DeleteUserRequestObject) (DeleteUserResponseObject, error)
@@ -4069,6 +4293,92 @@ func (sh *strictHandler) ListTasks(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListTasksResponseObject); ok {
 		if err := validResponse.VisitListTasksResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetTimezoneSettings operation middleware
+func (sh *strictHandler) GetTimezoneSettings(w http.ResponseWriter, r *http.Request) {
+	var request GetTimezoneSettingsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetTimezoneSettings(ctx, request.(GetTimezoneSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetTimezoneSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetTimezoneSettingsResponseObject); ok {
+		if err := validResponse.VisitGetTimezoneSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateTimezoneSettings operation middleware
+func (sh *strictHandler) UpdateTimezoneSettings(w http.ResponseWriter, r *http.Request) {
+	var request UpdateTimezoneSettingsRequestObject
+
+	var body UpdateTimezoneSettingsJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateTimezoneSettings(ctx, request.(UpdateTimezoneSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateTimezoneSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateTimezoneSettingsResponseObject); ok {
+		if err := validResponse.VisitUpdateTimezoneSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PreviewTimezoneSettings operation middleware
+func (sh *strictHandler) PreviewTimezoneSettings(w http.ResponseWriter, r *http.Request) {
+	var request PreviewTimezoneSettingsRequestObject
+
+	var body PreviewTimezoneSettingsJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.PreviewTimezoneSettings(ctx, request.(PreviewTimezoneSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PreviewTimezoneSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PreviewTimezoneSettingsResponseObject); ok {
+		if err := validResponse.VisitPreviewTimezoneSettingsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

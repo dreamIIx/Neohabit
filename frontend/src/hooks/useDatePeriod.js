@@ -142,7 +142,7 @@ export default function useDatePeriod(
 
       if (global) {
         searchParams.set('from', getUTCOffsettedDate(newDateStart));
-        searchParams.set('to', addDays(newDateStart, period));
+        searchParams.set('to', getUTCOffsettedDate(addDays(newDateStart, period)));
         setSearchParams(searchParams);
       }
     } else {
@@ -162,7 +162,7 @@ export default function useDatePeriod(
       setDateEnd(newDateEnd);
 
       if (global) {
-        searchParams.set('from', addDays(newDateEnd, -period));
+        searchParams.set('from', getUTCOffsettedDate(addDays(newDateEnd, -period)));
         searchParams.set('to', getUTCOffsettedDate(newDateEnd));
         setSearchParams(searchParams);
       }

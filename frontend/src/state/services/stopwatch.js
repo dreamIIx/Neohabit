@@ -2,7 +2,7 @@ import api from './api';
 import { habitApi } from './habit';
 import { projectApi } from './project';
 import { findFirstIndexBsearch } from '../../utils/binarySearch';
-import { areAscending } from '../../utils/dates';
+import { compareHabitDataPoints } from '../../utils/dates';
 
 export const stopwatchApi = api.injectEndpoints({
   endpoints: (builder) => ({
@@ -45,11 +45,17 @@ export const stopwatchApi = api.injectEndpoints({
         );
 
         if (values.habit_id) {
-          const isAfterDataPoint = (dataPoint) => areAscending(values.start_time, dataPoint.date);
+          const newDataPoint = {
+            date: values.start_time,
+            entry_date: values.entry_date,
+            origin_timezone: values.origin_timezone,
+            value: 1,
+          };
+          const isAfterDataPoint = (dataPoint) =>
+            compareHabitDataPoints(newDataPoint, dataPoint) <= 0;
           const addDataPointToHabit = (habit) => {
             if (habit) {
               const i = findFirstIndexBsearch(habit.data, isAfterDataPoint);
-              const newDataPoint = { date: values.start_time, value: 1 };
               if (i !== -1) {
                 habit.data.splice(i, 0, newDataPoint);
               } else {

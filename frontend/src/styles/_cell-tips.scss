@@ -15,6 +15,12 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+  box-sizing: border-box;
+  max-width: calc(100vw - 20px);
+  max-height: calc(100vh - 20px);
+  max-height: calc(100dvh - 20px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 
   &.hidden {
     top: -50px;
@@ -76,6 +82,56 @@
       -moz-appearance: textfield;
       min-width: 6em;
       max-width: 8em;
+    }
+  }
+}
+
+.cell-tip-timezone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  max-width: min(480px, calc(100vw - 40px));
+  white-space: normal;
+
+  &[hidden] {
+    display: none;
+  }
+
+  &-button {
+    max-width: 100%;
+    min-height: 24px;
+    padding: 2px 5px;
+    border: 1px solid currentColor;
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    line-height: 16px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    touch-action: manipulation;
+
+    &:hover {
+      background-color: var(--cell-tooltip-counter-color);
+    }
+
+    &:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: 1px;
+    }
+  }
+}
+
+@media (pointer: coarse), (max-width: 550px) {
+  .cell-tip-timezone {
+    gap: 6px;
+    max-width: calc(100vw - 32px);
+
+    &-button {
+      min-height: 36px;
+      padding: 4px 7px;
     }
   }
 }

@@ -21,19 +21,25 @@ func toAPIHabit(e *entity.Habit) gen.Habit {
 	data := make([]gen.HabitData, 0, len(e.Data))
 	for _, datum := range e.Data {
 		data = append(data, gen.HabitData{
-			Date:  datum.Date,
-			Value: datum.Value,
+			Date:               datum.Date,
+			EntryDate:          datum.EntryDate,
+			OriginTimezone:     datum.OriginTimezone,
+			DateIsCalendarOnly: &datum.DateIsCalendarOnly,
+			Value:              datum.Value,
 		})
 	}
 
 	targets := make([]gen.HabitTarget, 0, len(e.Targets))
 	for _, target := range e.Targets {
 		targets = append(targets, gen.HabitTarget{
-			ID:          &target.ID,
-			DateStart:   target.DateStart,
-			Value:       target.Value,
-			Period:      target.Period,
-			IsArchiving: target.IsArchiving,
+			ID:                 &target.ID,
+			DateStart:          target.DateStart,
+			EntryDate:          target.EntryDate,
+			OriginTimezone:     target.OriginTimezone,
+			DateIsCalendarOnly: &target.DateIsCalendarOnly,
+			Value:              target.Value,
+			Period:             target.Period,
+			IsArchiving:        target.IsArchiving,
 		})
 	}
 
@@ -143,17 +149,68 @@ func toAPISkilltree(e *entity.Skilltree) gen.Skilltree {
 
 func toAPIStopwatch(e *entity.Stopwatch) gen.Stopwatch {
 	return gen.Stopwatch{
-		ID:            e.ID,
-		UserID:        e.UserID,
-		HabitID:       e.HabitID,
-		IsInitiated:   e.IsInitiated,
-		StartTime:     e.StartTime,
-		Duration:      e.Duration,
-		IsPaused:      e.IsPaused,
-		PauseDuration: e.PauseDuration,
-		CreatedAt:     &e.CreatedAt,
-		UpdatedAt:     &e.UpdatedAt,
+		ID:             e.ID,
+		UserID:         e.UserID,
+		HabitID:        e.HabitID,
+		IsInitiated:    e.IsInitiated,
+		StartTime:      e.StartTime,
+		EntryDate:      e.EntryDate,
+		OriginTimezone: e.OriginTimezone,
+		Duration:       e.Duration,
+		IsPaused:       e.IsPaused,
+		PauseDuration:  e.PauseDuration,
+		CreatedAt:      &e.CreatedAt,
+		UpdatedAt:      &e.UpdatedAt,
 	}
+}
+
+func toAPITimezoneSettings(e *entity.TimezoneSettings) gen.TimezoneSettings {
+	ranges := make([]gen.TimezoneRange, 0, len(e.Ranges))
+	for _, timezoneRange := range e.Ranges {
+		validTo := timezoneRange.ValidTo
+		if validTo != nil {
+			utc := validTo.UTC()
+			validTo = &utc
+		}
+		ranges = append(ranges, gen.TimezoneRange{
+			ID:        timezoneRange.ID,
+			ValidFrom: timezoneRange.ValidFrom.UTC(),
+			ValidTo:   validTo,
+			Timezone:  timezoneRange.Timezone,
+		})
+	}
+	return gen.TimezoneSettings{
+		DefaultTimezone: e.DefaultTimezone,
+		Ranges:          ranges,
+	}
+}
+
+func toEntityTimezoneSettings(input *gen.TimezoneSettingsInput) *entity.TimezoneSettings {
+	settings := &entity.TimezoneSettings{
+		DefaultTimezone: input.DefaultTimezone,
+	}
+	if input.Ranges != nil {
+		settings.Ranges = make([]entity.TimezoneRange, 0, len(input.Ranges))
+	}
+	for _, inputRange := range input.Ranges {
+		timezoneRange := entity.TimezoneRange{
+			ValidFrom: inputRange.ValidFrom.UTC(),
+			Timezone:  inputRange.Timezone,
+		}
+		if inputRange.ID != nil {
+			timezoneRange.ID = *inputRange.ID
+		}
+		if inputRange.ValidTo != nil {
+			validTo := inputRange.ValidTo.UTC()
+			timezoneRange.ValidTo = &validTo
+		}
+		settings.Ranges = append(settings.Ranges, timezoneRange)
+	}
+	return settings
+}
+
+func optionalBool(value *bool) bool {
+	return value != nil && *value
 }
 
 func toAPISettings(e *entity.Settings) gen.Settings {

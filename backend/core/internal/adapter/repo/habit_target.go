@@ -16,8 +16,11 @@ import (
 
 const (
 	queryCreateHabitTarget = `
-		INSERT INTO habit_targets (id, habit_id, date_start, value, period, is_archiving, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+		INSERT INTO habit_targets (
+			id, habit_id, date_start, value, period, is_archiving, created_at, updated_at,
+			entry_date, origin_timezone, date_is_calendar_only
+		)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 	`
 	queryUpdateHabitTarget = `
 		UPDATE habit_targets
@@ -53,6 +56,9 @@ func (r *HabitTarget) CreateTarget(ctx context.Context, habitTarget *entity.Habi
 		habitTarget.IsArchiving,
 		habitTarget.CreatedAt,
 		habitTarget.UpdatedAt,
+		habitTarget.EntryDate,
+		habitTarget.OriginTimezone,
+		habitTarget.DateIsCalendarOnly,
 	)
 	if err != nil {
 		if db.IsUniqueViolation(err) {

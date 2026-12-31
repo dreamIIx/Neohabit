@@ -16,8 +16,11 @@ import (
 
 const (
 	queryCreateHabitDataPoint = `
-		INSERT INTO habit_data (id, habit_id, date, value, duration, pause_duration, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+		INSERT INTO habit_data (
+			id, habit_id, date, value, duration, pause_duration, created_at, updated_at,
+			entry_date, origin_timezone, date_is_calendar_only
+		)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 	`
 	queryUpdateHabitDataPoint = `
 		UPDATE habit_data
@@ -52,12 +55,43 @@ const (
 		DELETE FROM habit_data
 		WHERE value = 0 AND habit_id = $1;
 	`
+	queryReduceHabitDataPointsBetweenEntryDatesByAmount = `
+		WITH data_period AS (
+			SELECT
+				id,
+				value,
+				SUM(value) OVER (ORDER BY entry_date DESC, date DESC, id DESC) AS running_sum
+			FROM habit_data
+		WHERE habit_id = $1 AND entry_date BETWEEN $2::date AND $3::date
+		),
+		updated AS (
+			UPDATE habit_data hd
+			SET value =
+				CASE
+					WHEN data_period.running_sum <= $4 THEN 0
+					WHEN data_period.running_sum - data_period.value < $4
+					     THEN data_period.running_sum - $4
+					ELSE hd.value
+				END
+			FROM data_period
+			WHERE hd.id = data_period.id
+			RETURNING hd.id, hd.value
+		)
+		DELETE FROM habit_data
+		WHERE value = 0 AND habit_id = $1;
+	`
 	queryDeleteHabitDataPoint                 = `DELETE FROM habit_data WHERE id = $1`
 	queryDeleteAllHabitDataPointsBetweenDates = `
 		DELETE FROM habit_data
 		WHERE
 			habit_id = $1
 			AND date BETWEEN $2 AND $3
+	`
+	queryDeleteAllHabitDataPointsBetweenEntryDates = `
+		DELETE FROM habit_data
+		WHERE
+			habit_id = $1
+			AND entry_date BETWEEN $2::date AND $3::date
 	`
 )
 
@@ -84,6 +118,9 @@ func (r *HabitData) CreatePoint(ctx context.Context, habitData *entity.HabitData
 		habitData.PauseDuration,
 		habitData.CreatedAt,
 		habitData.UpdatedAt,
+		habitData.EntryDate,
+		habitData.OriginTimezone,
+		habitData.DateIsCalendarOnly,
 	)
 	if err != nil {
 		if db.IsUniqueViolation(err) {
@@ -111,14 +148,24 @@ func (r *HabitData) UpdatePoint(ctx context.Context, habitData *entity.HabitData
 }
 
 func (r *HabitData) ReducePointsBetweenDatesByAmount(ctx context.Context, habitDataPeriod *entity.HabitDataPeriod) error {
-	_, err := r.pool.Exec(
-		ctx,
-		queryReduceHabitDataPointsBetweenDatesByAmount,
+	query := queryReduceHabitDataPointsBetweenDatesByAmount
+	args := []any{
 		habitDataPeriod.HabitID,
 		habitDataPeriod.PeriodStart,
 		habitDataPeriod.PeriodEnd,
 		habitDataPeriod.Amount,
-	)
+	}
+	if habitDataPeriod.EntryDateStart != nil && habitDataPeriod.EntryDateEnd != nil {
+		query = queryReduceHabitDataPointsBetweenEntryDatesByAmount
+		args = []any{
+			habitDataPeriod.HabitID,
+			*habitDataPeriod.EntryDateStart,
+			*habitDataPeriod.EntryDateEnd,
+			habitDataPeriod.Amount,
+		}
+	}
+
+	_, err := r.pool.Exec(ctx, query, args...)
 	if err != nil {
 		return fmt.Errorf("exec reduce habit data points period: %w", err)
 	}
@@ -141,13 +188,14 @@ func (r *HabitData) DeletePoint(ctx context.Context, id uuid.UUID) error {
 }
 
 func (r *HabitData) DeleteAllPointsBetweenDates(ctx context.Context, habitDataPeriod *entity.HabitDataPeriod) error {
-	_, err := r.pool.Exec(
-		ctx,
-		queryDeleteAllHabitDataPointsBetweenDates,
-		habitDataPeriod.HabitID,
-		habitDataPeriod.PeriodStart,
-		habitDataPeriod.PeriodEnd,
-	)
+	query := queryDeleteAllHabitDataPointsBetweenDates
+	args := []any{habitDataPeriod.HabitID, habitDataPeriod.PeriodStart, habitDataPeriod.PeriodEnd}
+	if habitDataPeriod.EntryDateStart != nil && habitDataPeriod.EntryDateEnd != nil {
+		query = queryDeleteAllHabitDataPointsBetweenEntryDates
+		args = []any{habitDataPeriod.HabitID, *habitDataPeriod.EntryDateStart, *habitDataPeriod.EntryDateEnd}
+	}
+
+	_, err := r.pool.Exec(ctx, query, args...)
 	if err != nil {
 		return fmt.Errorf("exec delete habit data points period: %w", err)
 	}

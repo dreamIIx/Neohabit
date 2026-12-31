@@ -15,10 +15,18 @@ import (
 )
 
 const (
-	queryReadStopwatch   = `SELECT * FROM stopwatches WHERE user_id = $1`
+	queryReadStopwatch = `
+		SELECT
+			id, user_id, habit_id, is_initiated, start_time, duration, is_paused,
+			pause_duration, created_at, updated_at, entry_date::text, origin_timezone
+		FROM stopwatches
+		WHERE user_id = $1
+	`
 	queryCreateStopwatch = `
-		INSERT INTO stopwatches (id, user_id, habit_id, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5)
+		INSERT INTO stopwatches (
+			id, user_id, habit_id, created_at, updated_at, entry_date, origin_timezone
+		)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)
 	`
 	queryUpdateStopwatch = `
 		UPDATE stopwatches
@@ -29,7 +37,9 @@ const (
 			duration = coalesce($5,duration),
 			is_paused = coalesce($6,is_paused),
 			pause_duration = coalesce($7,pause_duration),
-			updated_at = $8
+			entry_date = coalesce($8,entry_date),
+			origin_timezone = coalesce($9,origin_timezone),
+			updated_at = $10
 		WHERE user_id = $1`
 	queryFinishStopwatch = `
 		UPDATE stopwatches
@@ -39,6 +49,8 @@ const (
 			duration = 0,
 			is_paused = TRUE,
 			pause_duration = 0,
+			entry_date = NULL,
+			origin_timezone = NULL,
 			updated_at = CURRENT_TIMESTAMP
 		WHERE user_id = $1`
 	queryDeleteStopwatch = `DELETE FROM stopwatches WHERE user_id = $1`
@@ -69,6 +81,8 @@ func (r *Stopwatch) Read(ctx context.Context, userID uuid.UUID) (*entity.Stopwat
 		&stopwatch.PauseDuration,
 		&stopwatch.CreatedAt,
 		&stopwatch.UpdatedAt,
+		&stopwatch.EntryDate,
+		&stopwatch.OriginTimezone,
 	)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -89,6 +103,8 @@ func (r *Stopwatch) Create(ctx context.Context, stopwatch *entity.Stopwatch) err
 		stopwatch.HabitID,
 		stopwatch.CreatedAt,
 		stopwatch.UpdatedAt,
+		stopwatch.EntryDate,
+		stopwatch.OriginTimezone,
 	)
 	if err != nil {
 		if db.IsUniqueViolation(err) {
@@ -110,6 +126,8 @@ func (r *Stopwatch) Update(ctx context.Context, stopwatch *entity.Stopwatch) err
 		stopwatch.Duration,
 		stopwatch.IsPaused,
 		stopwatch.PauseDuration,
+		stopwatch.EntryDate,
+		stopwatch.OriginTimezone,
 		stopwatch.UpdatedAt,
 	)
 	if err != nil {

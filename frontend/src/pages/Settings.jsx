@@ -11,6 +11,7 @@ import {
   useUpdateSettingsMutation,
 } from '../state/services/settings';
 import { changeTo } from '../state/features/overlay/overlaySlice';
+import TimezoneSettings from '../components/TimezoneSettings';
 
 export default function Settings() {
   useTitle('Settings | Neohabit');
@@ -32,6 +33,9 @@ export default function Settings() {
         </Link>
         <Link className="settings-type" to="#general">
           General
+        </Link>
+        <Link className="settings-type" to="#timezones">
+          Timezones
         </Link>
         <Link className="settings-type" to="#heatmaps1d">
           Heatmaps 1D
@@ -127,6 +131,7 @@ export default function Settings() {
             </>
           }
         />
+        <SettingsSection name="timezones" elements={<TimezoneSettings />} />
         <SettingsSection
           name="heatmaps 1D"
           elements={

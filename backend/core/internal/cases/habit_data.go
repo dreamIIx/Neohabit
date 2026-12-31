@@ -30,11 +30,17 @@ func NewHabitDataCase(
 }
 
 func (c *HabitDataCase) CreatePoint(ctx context.Context, habitData *entity.HabitData) (uuid.UUID, error) {
+	entryDate, originTimezone, err := resolveEntryMetadata(habitData.EntryDate, habitData.OriginTimezone, habitData.Date)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	habitData.EntryDate = entryDate
+	habitData.OriginTimezone = originTimezone
 	habitData.ID = id.New()
 	habitData.CreatedAt = time.Now()
 	habitData.UpdatedAt = habitData.CreatedAt
 
-	err := c.habitDataRepo.CreatePoint(ctx, habitData)
+	err = c.habitDataRepo.CreatePoint(ctx, habitData)
 	if err != nil {
 		if errors.Is(err, repo.ErrAlreadyExists) {
 			return uuid.Nil, ErrAlreadyExists
@@ -60,6 +66,10 @@ func (c *HabitDataCase) UpdatePoint(ctx context.Context, habitData *entity.Habit
 }
 
 func (c *HabitDataCase) ReducePointsBetweenDatesByAmount(ctx context.Context, habitDataPeriod *entity.HabitDataPeriod) error {
+	if err := validateEntryDateRange(habitDataPeriod.EntryDateStart, habitDataPeriod.EntryDateEnd); err != nil {
+		return err
+	}
+
 	err := c.habitDataRepo.ReducePointsBetweenDatesByAmount(ctx, habitDataPeriod)
 	if err != nil {
 		return fmt.Errorf("reduce habit points between dates: %w", err)
@@ -77,6 +87,10 @@ func (c *HabitDataCase) DeletePoint(ctx context.Context, id uuid.UUID) error {
 }
 
 func (c *HabitDataCase) DeleteAllPointsBetweenDates(ctx context.Context, habitDataPeriod *entity.HabitDataPeriod) error {
+	if err := validateEntryDateRange(habitDataPeriod.EntryDateStart, habitDataPeriod.EntryDateEnd); err != nil {
+		return err
+	}
+
 	err := c.habitDataRepo.DeleteAllPointsBetweenDates(ctx, habitDataPeriod)
 	if err != nil {
 		return fmt.Errorf("delete all habit points between dates: %w", err)

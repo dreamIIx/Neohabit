@@ -42,7 +42,7 @@ function Cell({
       `}
       style={style}
       onMouseEnter={(e) => !mobile && tipContent && changeCellOffset(e, tipContent, value)}
-      onMouseLeave={(e) => !mobile && tipContent && hideTip()}
+      onMouseLeave={() => !mobile && tipContent && hideTip()}
       onClick={clickOnCellTip}
     >
       {numeric && (
@@ -71,7 +71,7 @@ function CellFractured({
       className={`cell fractured f${fractions} ${dummy ? 'dummy' : ''} ${length > 1 ? 'long' : ''} ${vertical ? 'vertical' : ''} ${typeof targetIndex === 'number' ? `target-${targetIndex}` : ''}`}
       style={{ '--length': length }}
       onMouseEnter={(e) => !mobile && tipContent && changeCellOffset(e, tipContent, value)}
-      onMouseLeave={(e) => !mobile && tipContent && hideTip()}
+      onMouseLeave={() => !mobile && tipContent && hideTip()}
       onClick={clickOnCellTip}
     >
       {[...Array(+fractions)].map((_, index) => (
@@ -90,6 +90,7 @@ function CellPeriod({
   dateEnd,
   dummy = false,
   value = 0,
+  timezones = [],
   basePeriod = 24,
   vertical = true,
   targetIndex = null,
@@ -115,6 +116,7 @@ function CellPeriod({
         dateStart: targetStart || dateStart,
         dateEnd: targetEnd || dateEnd,
         actions: value,
+        timezones,
       }
     : undefined;
 
@@ -214,7 +216,7 @@ function CellPeriod({
     `}
         style={style}
         onMouseEnter={(e) => !mobile && tipContent && changeCellOffset(e, tipContent, value)}
-        onMouseLeave={(e) => !mobile && tipContent && hideTip()}
+        onMouseLeave={() => !mobile && tipContent && hideTip()}
         onClick={clickOnCellTip}
       >
         {showNumberInCellPeriod && !!width && (

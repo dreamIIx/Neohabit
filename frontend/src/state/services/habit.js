@@ -7,6 +7,7 @@ export const habitApi = api.injectEndpoints({
       query: () => ({
         url: 'habits',
       }),
+      providesTags: ['Habits'],
     }),
     getHabitsOutsideProjects: builder.query({
       query: () => ({

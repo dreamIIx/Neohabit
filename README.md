@@ -322,6 +322,9 @@ be copy-pasted by others in the future for ease of use.
 
 ## [Upgrading](UPGRADING.md)
 
+For the stable-timezone build, custom Docker images, and legacy-entry backfill, see
+[the timezone-fix guide](docs/timezone-fix.md).
+
 ## Ultimate vision
 
 My ultimate vision for Neohabit is to have a public, community-driven archive of

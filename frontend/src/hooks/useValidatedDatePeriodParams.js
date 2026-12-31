@@ -1,33 +1,26 @@
 import { useSearchParams } from 'react-router-dom';
-import { startOfDay, addDays } from 'date-fns';
-import { getISODate } from '../utils/dates';
+import { isValid, startOfDay } from 'date-fns';
+import { getISODate, parseLocalDate } from '../utils/dates';
 
 export default function useValidatedDatePeriodParams() {
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const dateStartRawURL = searchParams.get('from');
-  const dateStartURL = addDays(
-    startOfDay(new Date(dateStartRawURL)),
-    new Date().getTimezoneOffset() > 0 * 1,
-  );
-  const dateStartError = getISODate(dateStartURL) !== dateStartRawURL;
+  const validateDateParam = (name) => {
+    const raw = searchParams.get(name);
+    if (!raw) return { date: undefined, error: false };
 
-  if (dateStartRawURL && dateStartError) {
-    searchParams.delete('from');
-    setSearchParams(searchParams);
-  }
+    const date = startOfDay(parseLocalDate(raw));
+    const error = !isValid(date) || getISODate(date) !== raw;
+    if (error) {
+      searchParams.delete(name);
+      setSearchParams(searchParams);
+      return { date: undefined, error };
+    }
+    return { date, error };
+  };
 
-  const dateEndRawURL = searchParams.get('to');
-  const dateEndURL = addDays(
-    startOfDay(new Date(dateEndRawURL)),
-    new Date().getTimezoneOffset() > 0 * 1,
-  );
-  const dateEndError = getISODate(dateEndURL) !== dateEndRawURL;
-
-  if (dateEndRawURL && dateEndError) {
-    searchParams.delete('to');
-    setSearchParams(searchParams);
-  }
+  const { date: dateStartURL, error: dateStartError } = validateDateParam('from');
+  const { date: dateEndURL, error: dateEndError } = validateDateParam('to');
 
   return {
     dateStartURL: dateStartError ? undefined : dateStartURL,

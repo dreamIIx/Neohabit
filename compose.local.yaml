@@ -1,0 +1,8 @@
+services:
+  backend:
+    build: ./backend
+    image: neohabit-backend:local-tz-fix
+
+  frontend:
+    build: ./frontend
+    image: neohabit-frontend:local-tz-fix

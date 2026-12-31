@@ -6,10 +6,13 @@ import {
   useGetStopwatchQuery,
 } from '../state/services/stopwatch';
 import { useGetSettingsQuery } from '../state/services/settings';
-import { getUTCOffsettedDate } from '../utils/dates';
+import { useGetTimezoneSettingsQuery } from '../state/services/timezoneSettings';
+import { getDateInTimezone } from '../utils/entryTimezones';
+import { resolveTimezoneForDate } from '../utils/timezoneSettings';
 
 export default function useStopwatch() {
   const settings = useGetSettingsQuery();
+  const timezoneSettings = useGetTimezoneSettingsQuery();
   const stopwatch = useGetStopwatchQuery();
   const [updateStopwatch] = useUpdateStopwatchMutation();
   const [finishStopwatch] = useFinishStopwatchMutation();
@@ -32,7 +35,6 @@ export default function useStopwatch() {
 
   const clockify = (timeMillis) => {
     const time = Math.floor(timeMillis / 1000);
-    const millis = Math.floor(timeMillis % 1000);
     const hours = Math.floor(time / 3600);
     let minutes = Math.floor((time / 60) % 60);
     let seconds = Math.floor(time % 60);
@@ -52,9 +54,13 @@ export default function useStopwatch() {
       });
     } else if (stopwatch.data.duration === 0) {
       // Initiation
+      const now = new Date();
+      const originTimezone = resolveTimezoneForDate(now, timezoneSettings.data);
       updateStopwatch({
         values: {
-          start_time: formatISO(Date.now()),
+          start_time: formatISO(now),
+          entry_date: getDateInTimezone(now, originTimezone),
+          origin_timezone: originTimezone,
           is_initiated: true,
           is_paused: false,
         },
@@ -89,6 +95,9 @@ export default function useStopwatch() {
 
   const finishCountdown = () => {
     const duration = calcCurrentDuration();
+    const startTime = duration > 0 ? new Date(stopwatch.data.start_time) : new Date();
+    const originTimezone =
+      stopwatch.data.origin_timezone ?? resolveTimezoneForDate(startTime, timezoneSettings.data);
     finishStopwatch({
       values: {
         ...stopwatch.data,
@@ -96,7 +105,9 @@ export default function useStopwatch() {
         pause_duration: Math.floor(
           Math.abs(Date.now() - new Date(stopwatch.data.start_time)) - calcCurrentDuration(),
         ),
-        start_time: duration > 0 ? new Date(stopwatch.data.start_time) : new Date(),
+        start_time: startTime,
+        entry_date: stopwatch.data.entry_date ?? getDateInTimezone(startTime, originTimezone),
+        origin_timezone: originTimezone,
       },
     });
     setCurrentDuration(0);
@@ -119,6 +130,7 @@ export default function useStopwatch() {
     }
     const recalc = calcCurrentDuration();
     setCurrentDuration(recalc);
+    return undefined;
   });
 
   return [

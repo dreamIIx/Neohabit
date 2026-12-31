@@ -5,9 +5,11 @@ import "errors"
 // Domain-level errors
 // These are mapped from repository errors and returned to handlers
 var (
-	ErrAlreadyExists = errors.New("already exists")
-	ErrNotFound      = errors.New("not found")
-	ErrUnauthorized  = errors.New("unauthorized")
+	ErrAlreadyExists           = errors.New("already exists")
+	ErrNotFound                = errors.New("not found")
+	ErrUnauthorized            = errors.New("unauthorized")
+	ErrInvalidEntryDate        = errors.New("invalid entry date")
+	ErrInvalidTimezoneSettings = errors.New("invalid timezone settings")
 )
 
 var (

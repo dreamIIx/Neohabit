@@ -30,11 +30,17 @@ func NewHabitTargetCase(
 }
 
 func (c *HabitTargetCase) CreateTarget(ctx context.Context, habitTarget *entity.HabitTarget) (uuid.UUID, error) {
+	entryDate, originTimezone, err := resolveEntryMetadata(habitTarget.EntryDate, habitTarget.OriginTimezone, habitTarget.DateStart)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	habitTarget.EntryDate = entryDate
+	habitTarget.OriginTimezone = originTimezone
 	habitTarget.ID = id.New()
 	habitTarget.CreatedAt = time.Now()
 	habitTarget.UpdatedAt = habitTarget.CreatedAt
 
-	err := c.habitTargetRepo.CreateTarget(ctx, habitTarget)
+	err = c.habitTargetRepo.CreateTarget(ctx, habitTarget)
 	if err != nil {
 		if errors.Is(err, repo.ErrAlreadyExists) {
 			return uuid.Nil, ErrAlreadyExists

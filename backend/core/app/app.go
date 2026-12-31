@@ -53,6 +53,7 @@ func Run(cfg *config.Config) error {
 	skilltreeRepo := repo.NewSkilltreeRepo(pool, logger.Named("skilltree"))
 	skillRepo := repo.NewSkillRepo(pool, logger.Named("skill"))
 	settingsRepo := repo.NewSettingsRepo(pool, logger.Named("settings"))
+	timezoneSettingsRepo := repo.NewTimezoneSettingsRepo(pool, logger.Named("timezoneSettings"))
 	stopwatchRepo := repo.NewStopwatchRepo(pool, logger.Named("stopwatch"))
 
 	userCase := cases.NewUserCase(userRepo, habitRepo, settingsRepo, stopwatchRepo, txManager)
@@ -64,6 +65,7 @@ func Run(cfg *config.Config) error {
 	skilltreeCase := cases.NewSkilltreeCase(skilltreeRepo, skillRepo, txManager)
 	skillCase := cases.NewSkillCase(skillRepo, txManager)
 	settingsCase := cases.NewSettingsCase(settingsRepo, txManager)
+	timezoneSettingsCase := cases.NewTimezoneSettingsCase(timezoneSettingsRepo, txManager)
 	stopwatchCase := cases.NewStopwatchCase(stopwatchRepo, habitDataRepo, txManager)
 
 	// Initialize authentication service
@@ -84,6 +86,7 @@ func Run(cfg *config.Config) error {
 		skilltreeCase,
 		skillCase,
 		settingsCase,
+		timezoneSettingsCase,
 		stopwatchCase,
 		authService,
 		logger.Named("http-server"),

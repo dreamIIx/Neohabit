@@ -8,6 +8,7 @@ export const projectApi = api.injectEndpoints({
       query: () => ({
         url: 'projects',
       }),
+      providesTags: ['Projects'],
     }),
     createProject: builder.mutation({
       query: (values) => ({
