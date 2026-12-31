@@ -1,19 +1,39 @@
+const formatterCache = new Map();
+const offsetCache = new Map();
+const OFFSET_CACHE_LIMIT = 10000;
+
+function getFormatter(timezone, includeTime) {
+  const key = `${timezone}|${includeTime}`;
+  if (!formatterCache.has(key)) {
+    let formatter;
+    try {
+      formatter = new Intl.DateTimeFormat('en-US', {
+        timeZone: timezone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        ...(includeTime
+          ? { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }
+          : {}),
+      });
+    } catch {
+      formatter = null;
+    }
+    formatterCache.set(key, formatter);
+  }
+  return formatterCache.get(key);
+}
+
 function getTimezoneOffsetMinutes(date, timezone) {
   if (!timezone || timezone === 'Unknown') return null;
   const instant = new Date(date);
   if (Number.isNaN(instant.getTime())) return null;
 
+  const cacheKey = `${timezone}|${instant.getTime()}`;
+  if (offsetCache.has(cacheKey)) return offsetCache.get(cacheKey);
+
   try {
-    const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone: timezone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hourCycle: 'h23',
-    }).formatToParts(instant);
+    const parts = getFormatter(timezone, true).formatToParts(instant);
     const values = {};
     parts.forEach(({ type, value }) => {
       if (type !== 'literal') values[type] = Number(value);
@@ -23,7 +43,10 @@ function getTimezoneOffsetMinutes(date, timezone) {
     const asUTC = new Date(0);
     asUTC.setUTCFullYear(values.year, values.month - 1, values.day);
     asUTC.setUTCHours(values.hour, values.minute, values.second, 0);
-    return Math.round((asUTC.getTime() - instant.getTime()) / 60000);
+    const offset = Math.round((asUTC.getTime() - instant.getTime()) / 60000);
+    if (offsetCache.size >= OFFSET_CACHE_LIMIT) offsetCache.clear();
+    offsetCache.set(cacheKey, offset);
+    return offset;
   } catch {
     return null;
   }
@@ -31,12 +54,7 @@ function getTimezoneOffsetMinutes(date, timezone) {
 
 function getDateInTimezone(date, timezone) {
   try {
-    const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone: timezone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).formatToParts(new Date(date));
+    const parts = getFormatter(timezone, false).formatToParts(new Date(date));
     const values = {};
     parts.forEach(({ type, value }) => {
       if (type !== 'literal') values[type] = value;

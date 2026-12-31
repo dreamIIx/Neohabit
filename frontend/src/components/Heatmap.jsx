@@ -10,7 +10,7 @@ import {
   subMilliseconds,
   addMilliseconds,
 } from 'date-fns';
-import { CellPeriod, CellDummy } from './HeatmapCells';
+import { CellPeriod } from './HeatmapCells';
 import { addEntryTimezone } from '../utils/entryTimezones';
 import {
   areAscending,
@@ -40,7 +40,7 @@ function getWindowDateEnd(dateEnd, lastTarget) {
   return undefined;
 }
 
-export default function Heatmap({
+function Heatmap({
   dateStart,
   // FIX: I'm sending dateEnd as start of the last day in the useDatePeriod,
   //      which kind of messes with my mind
@@ -289,3 +289,5 @@ export default function Heatmap({
     </div>
   );
 }
+
+export default React.memo(Heatmap);

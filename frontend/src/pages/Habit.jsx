@@ -47,8 +47,7 @@ function HabitOverview() {
   const habits = useGetHabitsQuery();
   const { habitID } = useParams();
   const habit =
-    useGetHabitsQuery().data.find((h) => h.id === habitID) ??
-    useGetHabitsQuery().data.find((h) => h.name === 'Default');
+    habits.data.find((h) => h.id === habitID) ?? habits.data.find((h) => h.name === 'Default');
   const vertical = false;
 
   const { width } = useWindowDimensions();
@@ -63,7 +62,7 @@ function HabitOverview() {
     { setToPast, setToFuture, reset, addPeriod, subPeriod, isPastPeriod, isFuturePeriod },
   ] = useDatePeriod(datePeriodLength, true, true);
 
-  const { colorShade, calmColorShade, textColor, calmTextColor } = generateShades(habit.color);
+  const { colorShade, textColor, calmTextColor } = generateShades(habit.color);
 
   return tasks.isFetching || habits.isFetching ? (
     <div className="loader" />

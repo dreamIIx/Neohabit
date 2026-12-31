@@ -315,19 +315,15 @@ export default function useDatePeriod(
   }, [dateStart, dateEnd]);
 
   useEffect(() => {
-    if (global) {
-      const timerInterval = setInterval(() => {
-        const date = startOfDay(new Date());
-        if (date !== curDate) {
-          setCurDate(date);
-        }
-      }, 1000 * 30);
+    if (!global) return undefined;
 
-      return () => clearInterval(timerInterval);
-    }
+    const timerInterval = setInterval(() => {
+      const date = startOfDay(new Date());
+      setCurDate((current) => (current.getTime() === date.getTime() ? current : date));
+    }, 1000 * 30);
 
-    return undefined;
-  });
+    return () => clearInterval(timerInterval);
+  }, [global]);
 
   return [
     dateEnd,

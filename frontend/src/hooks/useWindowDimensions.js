@@ -36,12 +36,23 @@ export default function useWindowDimensions() {
   const [windowDimensions, setWindowDimensions] = useState(getWindowDimensions());
 
   useEffect(() => {
+    let frame;
     function handleResize() {
-      setWindowDimensions(getWindowDimensions());
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = undefined;
+        const next = getWindowDimensions();
+        setWindowDimensions((current) =>
+          current.width === next.width && current.height === next.height ? current : next,
+        );
+      });
     }
 
     window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
   }, []);
 
   return windowDimensions;
